@@ -1854,9 +1854,20 @@ document.getElementById('fuel-admin-overlay').addEventListener('click', function
 });
 
 // Force-clear stocks search on every page load (browser autocomplete workaround)
+// Browsers fill AFTER load event, so we clear at multiple points
+(function clearSearch(){
+  var s = document.getElementById('stocks-search');
+  if(s){ s.value = ''; s.defaultValue = ''; }
+})();
+document.addEventListener('DOMContentLoaded', function(){
+  var s = document.getElementById('stocks-search');
+  if(s){ s.value = ''; }
+});
 window.addEventListener('load', function(){
   var s = document.getElementById('stocks-search');
   if(s){ s.value = ''; }
+  setTimeout(function(){ var s2=document.getElementById('stocks-search'); if(s2) s2.value=''; }, 100);
+  setTimeout(function(){ var s2=document.getElementById('stocks-search'); if(s2) s2.value=''; }, 500);
 });
 </script>
 </body>

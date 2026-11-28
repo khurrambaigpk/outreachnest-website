@@ -58,6 +58,9 @@ nav{background:#0d1a10;border-bottom:1px solid var(--border);position:sticky;top
 .ticker-bar:last-child{border-bottom:none}
 .ticker-label{flex-shrink:0;display:flex;align-items:center;padding:0 10px;font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border-right:1px solid var(--border);min-width:72px;justify-content:center}
 .ticker-label.lbl-solar{color:#f59e0b;background:rgba(245,158,11,.1)}
+@keyframes solar-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+#solar-live-dot.live{background:#4ade80!important;animation:solar-pulse 1.4s ease-in-out infinite}
+#solar-live-dot.offline{background:#f87171!important;animation:none}
 .ticker-label.lbl-fuel{color:#f87171;background:rgba(248,113,113,.09)}
 .ticker-label.lbl-market{color:#4ade80;background:rgba(74,222,128,.08)}
 .ticker-scroll{flex:1;overflow:hidden;padding:0;display:flex;align-items:center;cursor:default}
@@ -310,7 +313,7 @@ footer a{color:#4a7a6a;text-decoration:none}
     </div>
   </div>
   <div class="ticker-bar">
-    <div class="ticker-label lbl-solar">☀️ Solar</div>
+    <div class="ticker-label lbl-solar">☀️ Solar <span id="solar-live-dot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#6b8f72;margin-left:4px;vertical-align:middle;transition:background .4s"></span></div>
     <div class="ticker-scroll">
       <div class="ticker-track" id="ticker-solar"><span class="ticker-item">⏳ Loading…</span></div>
     </div>
@@ -1547,16 +1550,26 @@ var SOLAR={
 };
 // Fetch live solar prices from /api/solar (populated weekly by Cloudflare cron)
 (function(){
+  var dot = document.getElementById('solar-live-dot');
   fetch('/api/solar',{headers:{'Referer':location.origin+'/'}})
     .then(function(r){return r.ok?r.json():null;})
     .then(function(d){
-      if(!d||!d.panels||d.panels.length===0)return;
+      if(!d||!d.panels||d.panels.length===0){
+        if(dot){dot.className='offline';dot.title='Solar data unavailable';}
+        return;
+      }
       SOLAR=d;
-      // Re-render ticker if it exists (ticker reads from SOLAR on init,
-      // but if fetch completes after ticker renders, re-trigger a ticker refresh)
+      // Green blinking dot = live data from real source; red = fallback only
+      if(dot){
+        var isLive = d.source && d.source !== 'fallback';
+        dot.className = isLive ? 'live' : 'offline';
+        dot.title = isLive ? 'Live · '+d.source+' · '+d.updatedAt : 'Fallback prices (not live)';
+      }
       if(typeof renderSolarTicker==='function') renderSolarTicker();
     })
-    .catch(function(){});
+    .catch(function(){
+      if(dot){dot.className='offline';dot.title='Solar fetch failed';}
+    });
 })();
 // solar-body card removed; SOLAR data used in ticker only
 </script>

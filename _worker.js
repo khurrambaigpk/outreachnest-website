@@ -387,7 +387,7 @@ function postDateToISO(dateStr) {
   if (!m || !MONTHS[m[1]]) return SITE_PUB_DATE;
   return m[2] + "-" + MONTHS[m[1]] + "-01";
 } // Publication date used in BlogPosting schema
-const CACHE_VERSION = "v149"; // debug: log sheetStatus+sheetDetail in fuel-update response
+const CACHE_VERSION = "v150"; // solar prices: /api/solar GET endpoint + weekly cron scraping
 
 // v24: Related posts map — 2-3 relevant slugs per post, grouped by topic.
 // Injected as a "Read Next" section before </body> to fix Ahrefs warning
@@ -2271,6 +2271,65 @@ export default {
       }
     }
 
+    // ── Solar Prices GET — reads from KV (populated by weekly cron) ──────────
+    if (url.pathname === "/api/solar" && request.method === "GET") {
+      const solarRef = request.headers.get('Referer') || '';
+      if (!solarRef.startsWith(url.origin)) {
+        return new Response('{"error":"forbidden"}', { status:403, headers:{'Content-Type':'application/json'} });
+      }
+      try {
+        // Default fallback prices (updated manually if cron fails)
+        const SOLAR_FALLBACK = {
+          panels:[
+            {name:'Longi 550W Mono PERC',     price:38500,  unit:'per panel'},
+            {name:'Jinko 540W Bifacial',       price:41000,  unit:'per panel'},
+            {name:'Canadian Solar 580W',       price:44500,  unit:'per panel'},
+            {name:'Local Brand 400W',          price:18000,  unit:'per panel'},
+          ],
+          inverters:[
+            {name:'Growatt 5kW Hybrid',        price:145000, unit:'per unit'},
+            {name:'Solis 8kW Hybrid',          price:185000, unit:'per unit'},
+            {name:'Fronius Primo 6kW',         price:260000, unit:'per unit'},
+            {name:'Tesla/NOYA 5kW (local)',    price:95000,  unit:'per unit'},
+            {name:'PV Star 3kW PCU',           price:55000,  unit:'per unit'},
+          ],
+          batteries:[
+            {name:'AGS 200Ah Tubular',         price:72000,  unit:'per battery'},
+            {name:'Phoenix 150Ah Tubular',     price:58000,  unit:'per battery'},
+            {name:'BYD LiFePO4 5kWh',         price:380000, unit:'per unit'},
+            {name:'Pylontech US3000C 3.5kWh', price:275000, unit:'per unit'},
+            {name:'Pylontech US5000 4.8kWh',  price:340000, unit:'per unit'},
+            {name:'Local Lithium 100Ah 48V',   price:120000, unit:'per unit'},
+          ],
+          source:'fallback',
+          updatedAt: '2026-11-28'
+        };
+
+        let solarData = SOLAR_FALLBACK;
+        try {
+          const kvVal = await env.LICENSE_KV.get('solar_prices');
+          if (kvVal) {
+            const parsed = JSON.parse(kvVal);
+            // Use KV data if it has panels/inverters/batteries arrays
+            if (parsed && parsed.panels && parsed.panels.length > 0) {
+              solarData = parsed;
+            }
+          }
+        } catch(eKv) {}
+
+        return new Response(JSON.stringify(solarData), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'max-age=3600',  // 1h cache — cron updates weekly
+            'Access-Control-Allow-Origin': '*',
+          }
+        });
+      } catch(e) {
+        return new Response('{"error":"solar_failed","msg":"' + e.message + '"}', { status:502, headers:{'Content-Type':'application/json'} });
+      }
+    }
+
     // ── Gold/Silver proxy (session-authenticated) ─────────────────────────
     // Dashboard fetches /api/gold — Worker fetches xaus.com server-side
     // (no CORS issue) and returns the data with CORS headers for the dashboard.
@@ -2764,6 +2823,9 @@ export default {
   // ── Cron: runs every 6 hours — scrapes PSO for live fuel prices ──────────
   async scheduled(event, env, ctx) {
     ctx.waitUntil(fetchAndSaveFuelRates(env));
+    // Solar prices: scrape weekly (cron.triggers in wrangler.toml already fires this every 6h;
+    // solar scrape is cheap so we run it every time but KV TTL is 7 days)
+    ctx.waitUntil(fetchAndSaveSolarPrices(env));
   },
 };
 
@@ -2877,5 +2939,185 @@ async function fetchAndSaveFuelRates(env) {
   const toSave = { ...(result || FALLBACK), savedAt: Date.now() };
   try {
     await env.LICENSE_KV.put('fuel_rates', JSON.stringify(toSave), { expirationTtl: 7200 });
+  } catch(e) {}
+}
+
+// ── Solar Prices scraper — called by cron every 6h ───────────────────────────
+// Sources: phoneworld.com.pk (panels), maxpower.com.pk (inverters/batteries)
+// KV TTL: 7 days (we update weekly; fallback to existing data if scrape fails)
+async function fetchAndSaveSolarPrices(env) {
+  // Check if we already have fresh data (< 6 days old) to avoid unnecessary scraping
+  try {
+    const existing = await env.LICENSE_KV.get('solar_prices');
+    if (existing) {
+      const ex = JSON.parse(existing);
+      if (ex.savedAt && (Date.now() - ex.savedAt) < 86400000 * 6) {
+        return; // data is < 6 days old — skip scrape
+      }
+    }
+  } catch(e) {}
+
+  // Helper: parse PKR price from text like "Rs. 38,500" or "PKR 41,000" or "38500"
+  function parsePkrPrice(text) {
+    const m = text.replace(/,/g, '').match(/(?:Rs\.?|PKR)?\s*(\d{4,7})/i);
+    return m ? parseInt(m[1]) : null;
+  }
+
+  // ── Scrape phoneworld.com.pk for solar panel prices ──────────────────────
+  let panels = [];
+  try {
+    const r = await fetch('https://www.phoneworld.com.pk/solar-panel-price-in-pakistan/', {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+      signal: AbortSignal.timeout(15000)
+    });
+    if (r.ok) {
+      const html = await r.text();
+      // Look for table rows with panel names and prices
+      // Typical pattern: <td>Longi 550W</td><td>Rs. 38,500</td>
+      const tableMatch = html.match(/<table[\s\S]*?<\/table>/gi) || [];
+      for (const table of tableMatch) {
+        const rows = table.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+        for (const row of rows) {
+          const cells = row.match(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi) || [];
+          if (cells.length < 2) continue;
+          const nameCell = cells[0].replace(/<[^>]+>/g, '').trim();
+          const priceCell = cells[cells.length - 1].replace(/<[^>]+>/g, '').trim();
+          const price = parsePkrPrice(priceCell);
+          // Panel prices are typically 15,000–80,000 PKR each
+          if (price && price >= 10000 && price <= 100000 && nameCell.length > 3 && nameCell.length < 60) {
+            const unit = /\d+W/i.test(nameCell) ? 'per panel' : 'per piece';
+            panels.push({ name: nameCell, price, unit });
+          }
+        }
+      }
+      // De-duplicate by name, keep up to 6 panels
+      const seen = new Set();
+      panels = panels.filter(p => { if (seen.has(p.name)) return false; seen.add(p.name); return true; }).slice(0, 6);
+    }
+  } catch(e) {}
+
+  // ── Scrape for inverter prices (try multiple sources) ───────────────────
+  let inverters = [];
+  const inverterSources = [
+    'https://www.phoneworld.com.pk/solar-inverter-price-in-pakistan/',
+    'https://www.maxpower.com.pk/inverters/',
+  ];
+  for (const src of inverterSources) {
+    if (inverters.length >= 3) break;
+    try {
+      const r = await fetch(src, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (r.ok) {
+        const html = await r.text();
+        const tableMatch = html.match(/<table[\s\S]*?<\/table>/gi) || [];
+        for (const table of tableMatch) {
+          const rows = table.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+          for (const row of rows) {
+            const cells = row.match(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi) || [];
+            if (cells.length < 2) continue;
+            const nameCell = cells[0].replace(/<[^>]+>/g, '').trim();
+            const priceCell = cells[cells.length - 1].replace(/<[^>]+>/g, '').trim();
+            const price = parsePkrPrice(priceCell);
+            // Inverter prices are typically 50,000–400,000 PKR
+            if (price && price >= 40000 && price <= 500000 && nameCell.length > 3 && nameCell.length < 60
+                && /kw|kva|inverter|hybrid|solar/i.test(nameCell)) {
+              inverters.push({ name: nameCell, price, unit: 'per unit' });
+            }
+          }
+        }
+      }
+    } catch(e) {}
+  }
+  // De-duplicate, keep up to 5 inverters
+  { const seen = new Set(); inverters = inverters.filter(p => { if (seen.has(p.name)) return false; seen.add(p.name); return true; }).slice(0, 5); }
+
+  // ── Scrape for battery prices ────────────────────────────────────────────
+  let batteries = [];
+  const batterySources = [
+    'https://www.phoneworld.com.pk/solar-battery-price-in-pakistan/',
+    'https://www.maxpower.com.pk/batteries/',
+  ];
+  for (const src of batterySources) {
+    if (batteries.length >= 4) break;
+    try {
+      const r = await fetch(src, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (r.ok) {
+        const html = await r.text();
+        const tableMatch = html.match(/<table[\s\S]*?<\/table>/gi) || [];
+        for (const table of tableMatch) {
+          const rows = table.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+          for (const row of rows) {
+            const cells = row.match(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi) || [];
+            if (cells.length < 2) continue;
+            const nameCell = cells[0].replace(/<[^>]+>/g, '').trim();
+            const priceCell = cells[cells.length - 1].replace(/<[^>]+>/g, '').trim();
+            const price = parsePkrPrice(priceCell);
+            // Battery prices: 40,000–500,000 PKR
+            if (price && price >= 30000 && price <= 600000 && nameCell.length > 3 && nameCell.length < 60
+                && /ah|kwh|battery|tubular|lithium|lifepo/i.test(nameCell)) {
+              const unit = /kwh/i.test(nameCell) ? 'per unit' : 'per battery';
+              batteries.push({ name: nameCell, price, unit });
+            }
+          }
+        }
+      }
+    } catch(e) {}
+  }
+  { const seen = new Set(); batteries = batteries.filter(p => { if (seen.has(p.name)) return false; seen.add(p.name); return true; }).slice(0, 6); }
+
+  // Only save if we got at least panels OR at least one other category
+  if (panels.length === 0 && inverters.length === 0 && batteries.length === 0) {
+    return; // scrape failed — keep existing KV data
+  }
+
+  // Fall back to hardcoded defaults for any category we couldn't scrape
+  const PANEL_DEFAULTS = [
+    {name:'Longi 550W Mono PERC',     price:38500,  unit:'per panel'},
+    {name:'Jinko 540W Bifacial',       price:41000,  unit:'per panel'},
+    {name:'Canadian Solar 580W',       price:44500,  unit:'per panel'},
+    {name:'Local Brand 400W',          price:18000,  unit:'per panel'},
+  ];
+  const INVERTER_DEFAULTS = [
+    {name:'Growatt 5kW Hybrid',        price:145000, unit:'per unit'},
+    {name:'Solis 8kW Hybrid',          price:185000, unit:'per unit'},
+    {name:'Tesla/NOYA 5kW (local)',    price:95000,  unit:'per unit'},
+    {name:'PV Star 3kW PCU',           price:55000,  unit:'per unit'},
+  ];
+  const BATTERY_DEFAULTS = [
+    {name:'AGS 200Ah Tubular',         price:72000,  unit:'per battery'},
+    {name:'Phoenix 150Ah Tubular',     price:58000,  unit:'per battery'},
+    {name:'BYD LiFePO4 5kWh',         price:380000, unit:'per unit'},
+    {name:'Pylontech US3000C 3.5kWh', price:275000, unit:'per unit'},
+  ];
+
+  const toSave = {
+    panels:    panels.length    > 0 ? panels    : PANEL_DEFAULTS,
+    inverters: inverters.length > 0 ? inverters : INVERTER_DEFAULTS,
+    batteries: batteries.length > 0 ? batteries : BATTERY_DEFAULTS,
+    source:    [panels.length > 0 ? 'phoneworld.com.pk' : null,
+                inverters.length > 0 ? 'phoneworld.com.pk/maxpower.com.pk' : null]
+               .filter(Boolean).join(', ') || 'fallback',
+    savedAt:   Date.now(),
+    updatedAt: new Date().toISOString().slice(0, 10)
+  };
+
+  try {
+    // TTL: 8 days — cron runs every 6h so it will refresh before expiry
+    await env.LICENSE_KV.put('solar_prices', JSON.stringify(toSave), { expirationTtl: 86400 * 8 });
   } catch(e) {}
 }

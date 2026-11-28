@@ -553,19 +553,27 @@ function buildTicker(){
   }
   fillTrack('ticker-fuel', fuel);
 
-  // ── Row 3: Solar ──
-  var solar = [
-    '🔆 Longi 550W <span class="tval neu">Rs 38,500</span>',
-    '🔆 Jinko 540W Bifacial <span class="tval neu">Rs 41,000</span>',
-    '🔆 Canadian Solar 580W <span class="tval neu">Rs 44,500</span>',
-    '⚡ Growatt 5kW Hybrid <span class="tval neu">Rs 1,45,000</span>',
-    '⚡ Solis 8kW Hybrid <span class="tval neu">Rs 1,85,000</span>',
-    '⚡ Voltronic 10kW <span class="tval neu">Rs 2,20,000</span>',
-    '🔋 BYD LiFePO4 5kWh <span class="tval neu">Rs 3,80,000</span>',
-    '🔋 Pylontech 3.5kWh <span class="tval neu">Rs 2,75,000</span>',
-    '🔋 AGS 200Ah Tubular <span class="tval neu">Rs 72,000</span>',
-  ];
-  fillTrack('ticker-solar', solar);
+  // ── Row 3: Solar — built from SOLAR object (fetched live from /api/solar) ──
+  renderSolarTicker();
+}
+
+function renderSolarTicker(){
+  var solar = [];
+  (SOLAR.panels||[]).forEach(function(p){
+    var icon='🔆';
+    var priceNum = typeof p.price==='number' ? p.price : parseInt(String(p.price).replace(/,/g,''));
+    solar.push(icon+' '+p.name+' <span class="tval neu">Rs '+priceNum.toLocaleString()+'</span>');
+  });
+  (SOLAR.inverters||[]).forEach(function(p){
+    var priceNum = typeof p.price==='number' ? p.price : parseInt(String(p.price).replace(/,/g,''));
+    solar.push('⚡ '+p.name+' <span class="tval neu">Rs '+priceNum.toLocaleString()+'</span>');
+  });
+  (SOLAR.batteries||[]).forEach(function(p){
+    var priceNum = typeof p.price==='number' ? p.price : parseInt(String(p.price).replace(/,/g,''));
+    solar.push('🔋 '+p.name+' <span class="tval neu">Rs '+priceNum.toLocaleString()+'</span>');
+  });
+  if(SOLAR.updatedAt) solar.push('🗓️ Solar rates updated: '+SOLAR.updatedAt+(SOLAR.source&&SOLAR.source!=='fallback'?' · '+SOLAR.source:''));
+  if(solar.length>0) fillTrack('ticker-solar', solar);
 }
 
 // ── Currency ─────────────────────────────────────────────────────────
@@ -1512,30 +1520,44 @@ function parsePSXHtml(html){
     });
 })();
 
-// ── Solar Prices (static — same as dashboard defaults) ────────────────
+// ── Solar Prices (fetched from /api/solar — weekly updated via cron) ─────────
 var SOLAR={
   panels:[
-    {name:'Longi 550W Mono PERC',        price:'38,500', unit:'per panel'},
-    {name:'Jinko 540W Bifacial',          price:'41,000', unit:'per panel'},
-    {name:'Canadian Solar 580W',          price:'44,500', unit:'per panel'},
-    {name:'Local Brand 400W',             price:'18,000', unit:'per panel'},
+    {name:'Longi 550W Mono PERC',        price:38500,  unit:'per panel'},
+    {name:'Jinko 540W Bifacial',          price:41000,  unit:'per panel'},
+    {name:'Canadian Solar 580W',          price:44500,  unit:'per panel'},
+    {name:'Local Brand 400W',             price:18000,  unit:'per panel'},
   ],
   inverters:[
-    {name:'Growatt 5kW Hybrid',           price:'145,000',unit:'per unit'},
-    {name:'Solis 8kW Hybrid',             price:'185,000',unit:'per unit'},
-    {name:'Fronius Primo 6kW',            price:'260,000',unit:'per unit'},
-    {name:'Tesla/NOYA 5kW (local)',        price:'95,000', unit:'per unit'},
-    {name:'PV Star 3kW PCU',              price:'55,000', unit:'per unit'},
+    {name:'Growatt 5kW Hybrid',           price:145000, unit:'per unit'},
+    {name:'Solis 8kW Hybrid',             price:185000, unit:'per unit'},
+    {name:'Fronius Primo 6kW',            price:260000, unit:'per unit'},
+    {name:'Tesla/NOYA 5kW (local)',       price:95000,  unit:'per unit'},
+    {name:'PV Star 3kW PCU',             price:55000,  unit:'per unit'},
   ],
   batteries:[
-    {name:'AGS 200Ah Tubular',            price:'72,000', unit:'per battery'},
-    {name:'Phoenix 150Ah Tubular',        price:'58,000', unit:'per battery'},
-    {name:'BYD LiFePO4 5kWh',            price:'380,000',unit:'per unit'},
-    {name:'Pylontech US3000C 3.5kWh',    price:'275,000',unit:'per unit'},
-    {name:'Pylontech US5000 4.8kWh',     price:'340,000',unit:'per unit'},
-    {name:'Local Lithium 100Ah 48V',      price:'120,000',unit:'per unit'},
-  ]
+    {name:'AGS 200Ah Tubular',            price:72000,  unit:'per battery'},
+    {name:'Phoenix 150Ah Tubular',        price:58000,  unit:'per battery'},
+    {name:'BYD LiFePO4 5kWh',            price:380000, unit:'per unit'},
+    {name:'Pylontech US3000C 3.5kWh',    price:275000, unit:'per unit'},
+    {name:'Pylontech US5000 4.8kWh',     price:340000, unit:'per unit'},
+    {name:'Local Lithium 100Ah 48V',      price:120000, unit:'per unit'},
+  ],
+  source:'fallback', updatedAt:'2026-11-28'
 };
+// Fetch live solar prices from /api/solar (populated weekly by Cloudflare cron)
+(function(){
+  fetch('/api/solar',{headers:{'Referer':location.origin+'/'}})
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(d){
+      if(!d||!d.panels||d.panels.length===0)return;
+      SOLAR=d;
+      // Re-render ticker if it exists (ticker reads from SOLAR on init,
+      // but if fetch completes after ticker renders, re-trigger a ticker refresh)
+      if(typeof renderSolarTicker==='function') renderSolarTicker();
+    })
+    .catch(function(){});
+})();
 // solar-body card removed; SOLAR data used in ticker only
 </script>
 <script>

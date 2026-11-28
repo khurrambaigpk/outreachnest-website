@@ -1503,6 +1503,12 @@ export default {
     if (url.pathname === "/contact.html") { return Response.redirect("https://getoutreachnest.com/contact", 301); }
     if (url.pathname === "/download.html") { return Response.redirect("https://getoutreachnest.com/download", 301); }
 
+    // v150: Direct serve for market.html and solar-calculator.html (no clean URL redirect needed)
+    if (url.pathname === "/market.html" || url.pathname === "/solar-calculator.html" || url.pathname === "/marketplace.html") {
+      const assetUrl = new URL(request.url);
+      return env.ASSETS.fetch(new Request(assetUrl.toString(), { method: "GET", headers: request.headers }));
+    }
+
     // V13.1: Explicit clean URL → .html file serving
     // Must come BEFORE HTML_PAGES block and BEFORE env.ASSETS.fetch()
     // This handles /download, /services, /niches, /contact, /blog

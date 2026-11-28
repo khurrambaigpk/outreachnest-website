@@ -398,7 +398,7 @@ footer a{color:#4a7a6a;text-decoration:none}
       </div>
       <!-- Search box -->
       <div style="margin-bottom:8px">
-        <input id="stocks-search" type="text" placeholder="🔍  Search symbol or company…" oninput="stocksSearch(this.value)" autocomplete="off" style="width:100%;background:#0d1a10;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;padding:8px 12px;outline:none;transition:.15s" onfocus="this.style.borderColor='var(--green)'" onblur="this.style.borderColor='var(--border)'">
+        <input id="stocks-search" type="text" placeholder="🔍  Search symbol or company…" oninput="stocksSearch(this.value)" autocomplete="new-password" style="width:100%;background:#0d1a10;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;padding:8px 12px;outline:none;transition:.15s" onfocus="this.style.borderColor='var(--green)'" onblur="this.style.borderColor='var(--border)'">
       </div>
       <!-- Sector + Sharia + Favourites filter bar -->
       <div id="stocks-filters" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center">
@@ -1851,6 +1851,12 @@ async function fadmSave(){
 // Close on overlay click
 document.getElementById('fuel-admin-overlay').addEventListener('click', function(e){
   if(e.target===this) closeFuelAdmin();
+});
+
+// Force-clear stocks search on every page load (browser autocomplete workaround)
+window.addEventListener('load', function(){
+  var s = document.getElementById('stocks-search');
+  if(s){ s.value = ''; }
 });
 </script>
 </body>

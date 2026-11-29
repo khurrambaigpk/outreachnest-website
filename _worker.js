@@ -298,6 +298,7 @@ const POSTS_META = {
   "b2b-lead-generation-electrical-contractors": { title: "B2B Leads for Electrical Contractors", desc: "Electrical contractors are one of the most reliable B2B markets for lead generation — but finding the right contacts requires a different approach." },
   "electrical-contractor-lead-generation": { title: "Electrical Contractor Lead Generation Guide", desc: "Electrical contractor lead generation is different from most B2B outreach. Here's what works, what doesn't, and how to build a consistent pipeline." },
   "link-building-solar-companies-guide": { title: "Link Building for Solar Companies (2026)", desc: "Solar is one of the most competitive niches for SEO — but most solar companies are doing link building wrong. Here's what actually works in 2026." },
+  "how-to-choose-solar-panel-guide": { title: "How to Choose the Right Solar Panel in 2026 — What Most Buyers Get Wrong", desc: "Before you spend a rupee on solar, read this. The specs everyone obsesses over matter less than two things most buyers never check." },
 };
 
 // v27 (21 Sep 2026) — 301 redirect for /?ref=* → / to resolve Ahrefs "Orphan page"
@@ -387,7 +388,7 @@ function postDateToISO(dateStr) {
   if (!m || !MONTHS[m[1]]) return SITE_PUB_DATE;
   return m[2] + "-" + MONTHS[m[1]] + "-01";
 } // Publication date used in BlogPosting schema
-const CACHE_VERSION = "v160"; // nav update
+const CACHE_VERSION = "v161"; // nav update
 
 // v24: Related posts map — 2-3 relevant slugs per post, grouped by topic.
 // Injected as a "Read Next" section before </body> to fix Ahrefs warning

@@ -43,6 +43,7 @@ function buildFooter(){
   <a href="/download">Download Finder</a>
   </div>
   <div class="foot-col"><h4>Company</h4>
+  <a href="/about">About us</a>
   <a href="/niches">Niches</a>
   <a href="/blog">Blog</a>
   <a href="/contact">Contact</a>

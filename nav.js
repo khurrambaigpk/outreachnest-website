@@ -11,6 +11,7 @@
     { href: '/niches',          label: 'Niches' },
     { href: '/download',        label: 'Download' },
     { href: '/blog',            label: 'Blog' },
+    { href: '/about',           label: 'About' },
   ];
 
   var badgeLinks = [

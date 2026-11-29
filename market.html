@@ -1332,11 +1332,36 @@ function updateMarketOpenClass(){
 }
 
 // ── PSX KSE-100 ───────────────────────────────────────────────────────
+// Pakistan gazetted holidays — PSX closed these days (MM-DD format, year-independent)
+// Plus Eid/Muharram dates change yearly — updated manually each year
+var PSX_HOLIDAYS = {
+  // Fixed holidays
+  '02-05': 'Kashmir Day',
+  '03-23': 'Pakistan Day',
+  '05-01': 'Labour Day',
+  '08-14': 'Independence Day',
+  '11-09': 'Iqbal Day',
+  '12-25': 'Quaid-e-Azam Day / Christmas',
+  // 2026 Eid/Islamic holidays (approximate — PSX announces exact dates)
+  '03-31': 'Eid ul Fitr',
+  '04-01': 'Eid ul Fitr',
+  '04-02': 'Eid ul Fitr',
+  '06-07': 'Eid ul Adha',
+  '06-08': 'Eid ul Adha',
+  '06-09': 'Eid ul Adha',
+  '07-05': 'Youm-e-Ashura',
+  '07-06': 'Youm-e-Ashura',
+  '09-04': 'Eid Milad-un-Nabi',
+};
 function isPSXOpen(){
   var now = new Date();
   var pkt = new Date(now.toLocaleString('en-US', {timeZone:'Asia/Karachi'}));
   var day = pkt.getDay(); // 0=Sun, 6=Sat
   if(day === 0 || day === 6) return false;
+  // Check gazetted holidays
+  var mm = String(pkt.getMonth()+1).padStart(2,'0');
+  var dd = String(pkt.getDate()).padStart(2,'0');
+  if(PSX_HOLIDAYS[mm+'-'+dd]) return false;
   var h = pkt.getHours(), m = pkt.getMinutes();
   var mins = h*60+m;
   return mins >= 9*60+30 && mins < 15*60+30;

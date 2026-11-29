@@ -11,7 +11,6 @@
     { href: '/niches',          label: 'Niches' },
     { href: '/download',        label: 'Download' },
     { href: '/blog',            label: 'Blog' },
-    { href: '/about',           label: 'About' },
   ];
 
   var badgeLinks = [
@@ -52,11 +51,11 @@
     '<nav>' +
       '<div class="wrap nav-inner">' +
         '<a href="/" class="logo"><span class="logo-mark"></span>OutreachNest</a>' +
-        '<div class="nav-links">' + desktopLinks + desktopBadges + '</div>' +
+        '<div class="nav-links">' + desktopLinks + '<a href="/about" class="' + (isActive('/about') ? 'active' : '') + '">About</a>' + desktopBadges + '</div>' +
         '<a href="/contact" class="nav-cta">Get in touch</a>' +
         '<button class="menu-btn" id="menu-btn" aria-label="Menu"><span></span><span></span><span></span></button>' +
       '</div>' +
-      '<div class="mobile-menu" id="mobile-menu">' + mobileLinks + mobileBadges + '<a href="/contact" class="m-cta">Get in touch</a></div>' +
+      '<div class="mobile-menu" id="mobile-menu">' + mobileLinks + '<a href="/about" class="' + (isActive('/about') ? 'active' : '') + '">About</a>' + mobileBadges + '<a href="/contact" class="m-cta">Get in touch</a></div>' +
       '<div class="nav-badges-row">' + desktopBadges + '</div>' +
     '</nav>';
 

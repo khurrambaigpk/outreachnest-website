@@ -387,7 +387,7 @@ function postDateToISO(dateStr) {
   if (!m || !MONTHS[m[1]]) return SITE_PUB_DATE;
   return m[2] + "-" + MONTHS[m[1]] + "-01";
 } // Publication date used in BlogPosting schema
-const CACHE_VERSION = "v152"; // nav update
+const CACHE_VERSION = "v153"; // nav update
 
 // v24: Related posts map — 2-3 relevant slugs per post, grouped by topic.
 // Injected as a "Read Next" section before </body> to fix Ahrefs warning
@@ -2660,13 +2660,13 @@ export default {
             const a = activePath === href || (href !== '/' && activePath.startsWith(href + '/'));
             return `<a href="${href}" style="${NAV_BADGE_STYLE}background:${bg};color:${fg};border:1.5px solid ${border};"${a ? ' class="active"' : ''}>${label}</a>`;
           }
-          const dPlain = ['/', '/services', '/niches', '/download', '/blog'].map((h, i) => navLink(h, ['Home','Services','Niches','Download','Blog'][i])).join('');
+          const dPlain = ['/', '/services', '/niches', '/download', '/blog', '/about'].map((h, i) => navLink(h, ['Home','Services','Niches','Download','Blog','About'][i])).join('');
           const dBadge = [
             badgeLink('/marketplace','🛒 Marketplace','#d1fae5','#065f46','#10b981'),
             badgeLink('/market','📈 Market','#1e3a5f','#60a5fa','#3b82f6'),
             badgeLink('/solar-calculator','☀️ Free Tools','#fef3c7','#92400e','#f59e0b'),
           ].join('');
-          const mPlain = ['/', '/services', '/niches', '/download', '/blog'].map((h, i) => navLink(h, ['Home','Services','Niches','Download','Blog'][i])).join('');
+          const mPlain = ['/', '/services', '/niches', '/download', '/blog', '/about'].map((h, i) => navLink(h, ['Home','Services','Niches','Download','Blog','About'][i])).join('');
           const mBadge = ['/marketplace','/market','/solar-calculator'].map((h,i) => navLink(h, ['🛒 Marketplace','📈 Market','☀️ Free Tools'][i])).join('');
           const newNav = `<div id="nav-holder"><nav><div class="wrap nav-inner"><a href="/" class="logo"><span class="logo-mark"></span>OutreachNest</a><div class="nav-links">${dPlain}${dBadge}</div><a href="/contact" class="nav-cta">Get in touch</a><button class="menu-btn" id="menu-btn" aria-label="Menu"><span></span><span></span><span></span></button></div><div class="mobile-menu" id="mobile-menu">${mPlain}${mBadge}<a href="/contact" class="m-cta">Get in touch</a></div><div class="nav-badges-row">${dBadge}</div></nav></div>`;
           bodyText = bodyText.replace(/<div id="nav-holder">[\s\S]*?<\/nav>\s*<\/div>/, newNav);

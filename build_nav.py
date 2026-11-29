@@ -22,6 +22,7 @@ PLAIN_LINKS = [
     ('/niches',     'Niches'),
     ('/download',   'Download'),
     ('/blog',       'Blog'),
+    ('/about',      'About'),
 ]
 
 BADGE_LINKS = [
@@ -45,6 +46,7 @@ PAGES = [
     ('market.html',           '/market'),
     ('post.html',             '/blog'),
     ('solar-calculator.html', '/solar-calculator'),
+    ('about.html',            '/about'),
 ]
 
 # ═══════════════════════════════════════════════════════

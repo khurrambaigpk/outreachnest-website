@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pakistan Live Market Rates — Dollar, Petrol, Gold & KSE-100</title>
+<meta name="description" content="Pakistan live market rates: Dollar to PKR, OGRA petrol & diesel prices, gold rate, PSX KSE-100 stocks. Data updated hourly.">
+<link rel="canonical" href="https://getoutreachnest.com/market">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="Pakistan Live Market Rates — Dollar, Petrol, Gold & KSE-100">
+<meta property="og:description" content="Live Pakistan market rates: Dollar to PKR today, OGRA petrol & diesel prices, gold rate, PSX KSE-100 stocks. Updated every hour.">
+<meta property="og:url" content="https://getoutreachnest.com/market">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pakistan Market Rates Today — Dollar Rate, Petrol Price, Gold & KSE-100">
+<meta name="twitter:description" content="Live Pakistan dollar rate, OGRA petrol price, gold rate today, PSX KSE-100 stocks — updated every hour.">
+<meta property="og:image" content="https://public-files.gumroad.com/k51jvr84ph0hpd9lr2lghnpl7pl6">
+<meta name="twitter:image" content="https://public-files.gumroad.com/k51jvr84ph0hpd9lr2lghnpl7pl6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a1a0f;--surface:#111f16;--card:#162014;--border:#1e3523;
+  --green:#4ade80;--yellow:#fbbf24;--red:#f87171;--blue:#60a5fa;
+  --muted:#6b8f72;--dim:#a3c4a8;--text:#e8f5ea;
+  --rad:14px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+
+/* NAV */
+nav{background:#0d1a10;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:99}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px}
+.logo{display:flex;align-items:center;gap:11px;font-weight:800;font-size:18px;color:var(--green);text-decoration:none;letter-spacing:-.3px}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#1c7a4d,#0f5c38);position:relative;box-shadow:0 4px 14px -4px rgba(15,92,56,.6)}
+.logo-mark::after{content:"";position:absolute;width:11px;height:11px;border-radius:50%;background:#e0aa42;top:6px;right:6px}
+.nav-links{display:flex;align-items:center;gap:14px}
+.nav-links a{color:var(--dim);text-decoration:none;font-size:14.5px;font-weight:500;transition:color .18s}
+.nav-links a:hover,.nav-links a.active{color:var(--green)}
+.nav-links a[style]{color:unset!important;background:none!important;transition:none}
+.nav-cta{background:var(--green)!important;color:#0a1a0f!important;font-weight:700!important;padding:10px 20px!important;border-radius:10px!important;font-size:14px!important;white-space:nowrap!important}
+.nav-cta:hover{opacity:.88!important}
+
+/* TICKER — 3 stacked rows */
+/* Clock bar */
+.clock-bar{background:linear-gradient(135deg,#0d1f2d 0%,#0a1a0f 50%,#1a0d2e 100%);border-bottom:1px solid rgba(99,102,241,.25);display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 14px;flex-wrap:wrap}
+.clock-box{display:inline-flex;align-items:center;gap:10px;background:rgba(0,0,0,.35);border:1px solid rgba(99,102,241,.3);border-radius:10px;padding:5px 14px;box-shadow:0 0 12px rgba(99,102,241,.15),inset 0 1px 0 rgba(255,255,255,.05)}
+.clock-digits{font-family:'Courier New',monospace;font-size:20px;font-weight:700;letter-spacing:.12em;background:linear-gradient(135deg,#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.clock-ampm{font-size:11px;font-weight:800;letter-spacing:.1em;padding:2px 6px;border-radius:5px;line-height:1.2;margin-left:2px}
+.clock-ampm.am{background:rgba(96,165,250,.2);color:#93c5fd;border:1px solid rgba(96,165,250,.4)}
+.clock-ampm.pm{background:rgba(251,146,60,.2);color:#fdba74;border:1px solid rgba(251,146,60,.4)}
+.clock-sep{width:1px;height:28px;background:linear-gradient(to bottom,transparent,rgba(99,102,241,.4),transparent)}
+.clock-datebox{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px}
+.clock-dayname{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a78bfa}
+.clock-dmy{font-size:12px;font-weight:600;color:#e2e8f0;letter-spacing:.04em}
+.clock-pkttag{font-size:9px;font-weight:700;letter-spacing:.12em;background:linear-gradient(135deg,#4ade80,#22d3ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-transform:uppercase}
+.ticker-wrap{border-bottom:2px solid var(--border)}
+.ticker-bar{background:#0d1a10;border-bottom:1px solid rgba(30,53,35,.6);overflow:hidden;white-space:nowrap;display:flex;align-items:stretch;height:28px}
+.ticker-bar:last-child{border-bottom:none}
+.ticker-label{flex-shrink:0;display:flex;align-items:center;padding:0 10px;font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border-right:1px solid var(--border);min-width:72px;justify-content:center}
+.ticker-label.lbl-solar{color:#f59e0b;background:rgba(245,158,11,.1)}
+@keyframes solar-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+#solar-live-dot.live{background:#4ade80!important;animation:solar-pulse 1.4s ease-in-out infinite}
+#solar-live-dot.offline{background:#f87171!important;animation:none}
+.ticker-label.lbl-fuel{color:#f87171;background:rgba(248,113,113,.09)}
+.ticker-label.lbl-market{color:#4ade80;background:rgba(74,222,128,.08)}
+.ticker-scroll{flex:1;overflow:hidden;padding:0;display:flex;align-items:center;cursor:default}
+.ticker-track{display:inline-flex;gap:0;transform:translateX(0)}
+.ticker-item{padding:0 18px;font-size:11.5px;font-weight:600;color:var(--dim);border-right:1px solid rgba(30,53,35,.5);flex-shrink:0}
+.tval{margin-left:4px;font-weight:700}
+.tval.up{color:var(--green)}
+.tval.dn{color:var(--red)}
+.tval.neu{color:var(--yellow)}
+
+/* HERO */
+.hero{padding:48px 0 32px;text-align:center}
+.hero-badge{display:inline-block;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.25);color:var(--green);font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 14px;border-radius:20px;margin-bottom:16px;text-transform:uppercase}
+.hero h1{font-size:clamp(26px,5vw,42px);font-weight:800;line-height:1.15;color:#f0fdf4;margin-bottom:12px}
+.hero p{font-size:16px;color:var(--dim);max-width:580px;margin:0 auto 20px}
+.hero-meta{font-size:12px;color:var(--muted)}
+.live-dot{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:5px}
+.market-open .live-dot{animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;padding:0 0 40px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--rad);padding:20px;overflow:hidden}
+.card-title{font-size:13px;font-weight:700;color:var(--dim);letter-spacing:.05em;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.card-title .badge-src{font-size:10px;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0}
+
+/* ROWS */
+.row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:none}
+.row-label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+.row-flag{font-size:16px;line-height:1}
+.row-val{font-size:15px;font-weight:700;color:var(--yellow)}
+.row-unit{font-size:11px;color:var(--muted);margin-left:3px;font-weight:400}
+.row-change{font-size:12px;font-weight:600;margin-left:8px}
+.row-change.up{color:var(--green)}
+.row-change.dn{color:var(--red)}
+
+/* PSX CARD — 5-column stat strip */
+.psx-cols{display:flex;gap:0;margin-top:8px;border:1px solid var(--border);border-radius:10px;overflow:hidden;width:100%}
+.psx-col{flex:1 1 0;padding:14px 16px;border-right:1px solid var(--border);min-width:0;overflow:hidden}
+.psx-col:last-child{border-right:none}
+.psx-col-lbl{font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;white-space:nowrap}
+.psx-col-val{font-size:16px;font-weight:800;color:#f0fdf4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psx-col-sub{font-size:11px;font-weight:400;color:var(--muted);margin-top:4px;white-space:nowrap}
+.psx-chg-pill{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:10px;font-size:12px;font-weight:700;margin-top:4px}
+.psx-chg-pill.up{background:var(--green);color:#0a1a0f}
+.psx-chg-pill.dn{background:#ef4444;color:#fff}
+/* mobile: 2×2+1 wrap */
+@media(max-width:700px){
+  .psx-cols{flex-wrap:wrap}
+  .psx-col{flex:0 0 50%;border-bottom:1px solid var(--border);padding:12px 14px}
+  .psx-col:nth-child(even){border-right:none}
+  .psx-col:nth-last-child(1){flex:0 0 100%;border-bottom:none;border-right:none}
+  .psx-col:nth-last-child(2){border-bottom:none}
+}
+.psx-range-bar{padding:10px 0 2px}
+.psx-range-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px}
+.psx-bar-track{height:5px;background:var(--border);border-radius:3px;position:relative}
+.psx-bar-fill{height:100%;background:linear-gradient(90deg,#ef4444,#22c55e);border-radius:3px}
+.psx-bar-dot{width:10px;height:10px;background:#f0fdf4;border:2px solid var(--green);border-radius:50%;position:absolute;top:50%;transform:translateY(-50%);margin-left:-5px}
+
+/* GOLD */
+.gold-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.gold-row:last-child{border-bottom:none}
+.gold-name{font-size:14px;color:var(--dim)}
+.gold-pkr{font-size:15px;font-weight:700;color:var(--yellow)}
+.gold-usd{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* SOLAR */
+.solar-section-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--border)}
+.solar-section-title:first-child{margin-top:0;padding-top:0;border-top:none}
+.solar-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(30,53,35,.5)}
+.solar-row:last-child{border-bottom:none}
+.solar-name{font-size:13px;color:var(--dim)}
+.solar-price{font-size:14px;font-weight:700;color:var(--yellow)}
+.solar-unit{font-size:10px;color:var(--muted);margin-left:4px}
+
+/* SOURCE */
+.source-line{font-size:10px;color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.source-line a{color:#4a7a6a;text-decoration:none}
+.source-line a:hover{text-decoration:underline}
+
+/* LOADING */
+.loading{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+.loading::after{content:'';display:block;width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;margin:12px auto 0;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 4px #4ade80}50%{opacity:.3;box-shadow:none}}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:28px 0;text-align:center;font-size:12px;color:var(--muted)}
+footer a{color:#4a7a6a;text-decoration:none}
+
+/* MOBILE NAV */
+.menu-btn{display:none;background:none;border:none;cursor:pointer;padding:8px;flex-direction:column;gap:5px}
+.menu-btn span{display:block;width:24px;height:2.5px;background:#4ade80;border-radius:2px;transition:transform .25s,opacity .25s}
+.menu-btn.open span:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+.menu-btn.open span:nth-child(2){opacity:0}
+.menu-btn.open span:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+.mobile-menu{display:none;position:absolute;left:0;right:0;background:#0d1a10;border-bottom:1px solid var(--border);padding:10px 24px 20px;z-index:99}
+.mobile-menu.open{display:block}
+.mobile-menu a{display:block;padding:14px 4px;font-size:16px;font-weight:500;color:var(--dim);border-bottom:1px dashed var(--border);text-decoration:none}
+.mobile-menu a.active{color:var(--green);font-weight:600}
+.mobile-menu a.m-cta{background:var(--green);color:#0a1a0f;text-align:center;border-radius:10px;margin-top:14px;border-bottom:none;font-weight:700}
+.nav-badges-row{display:none!important;gap:8px;flex-wrap:wrap;padding:5px 12px 7px;background:#0d1a10;border-bottom:1px solid var(--border)}
+/* MOBILE */
+@media(max-width:760px){
+  nav{position:sticky;top:0;z-index:100}
+  .nav-inner{height:48px;min-height:48px}
+  .nav-links{display:none!important}
+  .menu-btn{display:flex}
+  .nav-badges-row{display:flex!important}
+  .mobile-menu{top:84px}
+  .hero h1{font-size:26px}
+  .psx-price{font-size:30px}
+}
+
+/* STOCKS TABLE */
+.stocks-wrap{margin-top:4px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.stocks-table{width:100%;min-width:560px;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.st-sticky{position:sticky;left:0;background:var(--card);z-index:1}
+.stocks-table thead tr{border-bottom:2px solid var(--border)}
+.stocks-table thead th{padding:7px 8px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden}
+.stocks-table thead th.r{text-align:right}
+.stocks-table col.col-stock{width:auto}
+.stocks-table col.col-price{width:88px}
+.stocks-table col.col-chg{width:88px}
+.stocks-table col.col-vol{width:60px}
+.stocks-table col.col-num{width:28px}
+.stocks-table tbody tr{border-bottom:1px solid rgba(30,53,35,.5);transition:.12s}
+.stocks-table tbody tr:last-child{border-bottom:none}
+.stocks-table tbody tr:hover{background:rgba(74,222,128,.04)}
+.stocks-table td{padding:7px 8px;vertical-align:middle;overflow:hidden}
+.stocks-table td.r{text-align:right}
+.st-sym{font-weight:800;color:#f0fdf4;letter-spacing:.03em;font-size:13px;white-space:nowrap;display:block}
+.st-name{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
+.st-price{font-weight:700;color:var(--yellow);font-size:13px;white-space:nowrap}
+.st-chg{font-weight:700;font-size:11px;display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:10px;white-space:nowrap}
+.st-chg.up{color:#0a1a0f;background:var(--green)}
+.st-chg.dn{color:#fff;background:#ef4444}
+/* Flash on price update */
+@keyframes flash-up{0%{background:#16a34a;color:#fff}100%{background:transparent;color:inherit}}
+@keyframes flash-dn{0%{background:#ef4444;color:#fff}100%{background:transparent;color:inherit}}
+.price-flash-up{animation:flash-up 5s ease-out forwards}
+.price-flash-dn{animation:flash-dn 5s ease-out forwards}
+/* Live blink dot */
+@keyframes blink-dot{0%,100%{opacity:1}50%{opacity:0}}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle}
+.live-dot.up{background:#16a34a}
+.live-dot.dn{background:#ef4444}
+.live-dot.flat{background:#60a5fa}
+.market-open .live-dot{animation:blink-dot .8s step-start infinite}
+.sharia-badge{font-size:9px;color:#60a5fa;margin-right:4px}
+.st-vol{font-size:11px;color:var(--muted);white-space:nowrap}
+@media(max-width:600px){
+  .stocks-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .stocks-table{font-size:11px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+  /* col widths — #:22 star:26 stock:90 ldcp:55 current:60 chg:58 chgabs:58 vol:52 turn:58 */
+  .stocks-table col.col-num    {width:22px}
+  .stocks-table col.col-star   {width:26px}
+  .stocks-table col.col-stock  {width:90px}
+  .stocks-table col.col-prev   {width:55px}
+  .stocks-table col.col-price  {width:60px}
+  .stocks-table col.col-chg    {width:58px}
+  .stocks-table col.col-chgabs {width:58px}
+  .stocks-table col.col-vol    {width:52px}
+  .stocks-table col.col-turnover{width:58px}
+  /* sticky freeze: #, star, stock name only */
+  .stocks-table td.col-num,
+  .stocks-table th.col-num    {position:sticky;left:0px;z-index:3;background:#162014;overflow:visible}
+  .stocks-table td.col-star,
+  .stocks-table th.col-star   {position:sticky;left:22px;z-index:3;background:#162014;overflow:visible}
+  .stocks-table td.st-sticky,
+  .stocks-table th.st-sticky  {position:sticky;left:48px;z-index:3;background:#162014;overflow:visible;box-shadow:4px 0 10px #000}
+  /* hover bg for sticky cols */
+  .stocks-table tbody tr:hover td.col-num,
+  .stocks-table tbody tr:hover td.col-star,
+  .stocks-table tbody tr:hover td.st-sticky {background:#1c2a1c}
+  .stocks-table td{padding:5px 3px}
+  .stocks-table thead th{padding:5px 3px}
+  .st-sym{font-size:11px;display:block;font-weight:700}
+  .st-name{font-size:9px;display:block;white-space:normal;word-break:break-word;max-width:84px;margin-top:1px;line-height:1.3;overflow:visible;text-overflow:clip}
+  .st-price{font-size:11px;white-space:nowrap}
+  .st-chg{font-size:10px;padding:2px 3px;white-space:nowrap}
+  .st-vol{font-size:10px;white-space:nowrap}
+  .st-star svg{width:14px;height:14px}
+  #stocks-filters{gap:4px}
+  .sf-btn{font-size:10px;padding:3px 8px}
+}
+.st-vol-inline{display:none}
+
+/* SECTOR FILTER BUTTONS */
+.sf-btn{background:transparent;border:1px solid var(--border);border-radius:20px;color:var(--muted);font-size:11px;font-weight:600;padding:4px 11px;cursor:pointer;transition:.15s;white-space:nowrap}
+.sf-btn:hover{border-color:var(--green);color:var(--green)}
+.sf-btn.active{background:rgba(74,222,128,.15);border-color:var(--green);color:var(--green)}
+.sf-btn[data-f="fav"].active{background:rgba(251,191,36,.15);border-color:var(--yellow);color:var(--yellow)}
+.sf-btn[data-f="sharia"].active{background:rgba(96,165,250,.15);border-color:#60a5fa;color:#60a5fa}
+
+/* STAR FAVOURITE */
+.st-star{background:none;border:none;cursor:pointer;padding:2px;line-height:1;display:flex;align-items:center;justify-content:center;transition:.15s;border-radius:4px}
+.st-star svg{width:16px;height:16px;stroke:#4b5563;fill:none;transition:.15s}
+.st-star:hover svg{stroke:var(--green)}
+.st-star.saved svg{stroke:var(--green);fill:var(--green)}
+
+/* DISCLAIMER */
+.disclaimer{background:rgba(30,53,35,.4);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:11px;color:var(--muted);margin-bottom:28px;text-align:center}
+
+/* CONVERTER */
+.converter-box{margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+.converter-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+.converter-row{display:flex;align-items:center;gap:6px}
+.conv-input{background:#0d1a10;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:15px;font-weight:600;padding:8px 10px;width:100px;outline:none;transition:.15s;min-width:0}
+.conv-input:focus{border-color:var(--green)}
+.conv-select{background:#0d1a10;border:1px solid var(--border);border-radius:8px;color:var(--dim);font-size:13px;font-weight:600;padding:8px 8px;outline:none;cursor:pointer;flex:1;min-width:0}
+.conv-select:focus{border-color:var(--green)}
+.conv-swap{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.3);border-radius:8px;color:var(--green);font-size:16px;font-weight:700;padding:7px 10px;cursor:pointer;transition:.15s;line-height:1;flex-shrink:0}
+.conv-swap:hover{background:rgba(74,222,128,.22);border-color:var(--green)}
+.conv-result-box{margin-top:10px;background:#0d1a10;border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.conv-result{font-size:20px;font-weight:800;color:var(--green)}
+.conv-result-label{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div id="nav-holder"><nav><div class="wrap nav-inner"><a href="/" class="logo"><span class="logo-mark"></span>OutreachNest</a><div class="nav-links"><a href="/" class="">Home</a><a href="/services" class="">Services</a><a href="/niches" class="">Niches</a><a href="/download" class="">Download</a><a href="/blog" class="">Blog</a><a href="/about" class="">About</a><a href="/marketplace" style="display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:5px 12px;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap;line-height:1.2;vertical-align:middle;background:#d1fae5;color:#065f46;border:1.5px solid #10b981;">🛒 Marketplace</a><a href="/market" style="display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:5px 12px;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap;line-height:1.2;vertical-align:middle;background:#1e3a5f;color:#60a5fa;border:1.5px solid #3b82f6;" class="active">📈 Market</a><a href="/solar-calculator" style="display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:5px 12px;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap;line-height:1.2;vertical-align:middle;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;">☀️ Free Tools</a></div><a href="/contact" class="nav-cta">Get in touch</a><button class="menu-btn" id="menu-btn" aria-label="Menu"><span></span><span></span><span></span></button></div><div class="mobile-menu" id="mobile-menu"><a href="/" class="">Home</a><a href="/services" class="">Services</a><a href="/niches" class="">Niches</a><a href="/download" class="">Download</a><a href="/blog" class="">Blog</a><a href="/about" class="">About</a><a href="/marketplace" class="">🛒 Marketplace</a><a href="/market" class="active">📈 Market</a><a href="/solar-calculator" class="">☀️ Free Tools</a><a href="/contact" class="m-cta">Get in touch</a></div><div class="nav-badges-row"><a href="/marketplace" style="display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:5px 12px;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap;line-height:1.2;vertical-align:middle;background:#d1fae5;color:#065f46;border:1.5px solid #10b981;">🛒 Marketplace</a><a href="/market" style="display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:5px 12px;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap;line-height:1.2;vertical-align:middle;background:#1e3a5f;color:#60a5fa;border:1.5px solid #3b82f6;" class="active">📈 Market</a><a href="/solar-calculator" style="display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:5px 12px;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap;line-height:1.2;vertical-align:middle;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;">☀️ Free Tools</a></div></nav></div>
+
+<!-- TICKER — 3 stacked rows -->
+<div class="clock-bar">
+  <div class="clock-box">
+    <span class="clock-digits" id="clock-time">--:--:--</span>
+    <span class="clock-ampm" id="clock-ampm">AM</span>
+  </div>
+  <div class="clock-sep"></div>
+  <div class="clock-datebox">
+    <span class="clock-dayname" id="clock-day">---</span>
+    <span class="clock-dmy" id="clock-dmy">-- --- ----</span>
+  </div>
+  <div class="clock-sep"></div>
+  <span class="clock-pkttag">PKT</span>
+</div>
+<div class="ticker-wrap">
+  <div class="ticker-bar">
+    <div class="ticker-label lbl-market">📈 Market</div>
+    <div class="ticker-scroll">
+      <div class="ticker-track" id="ticker-market"><span class="ticker-item">⏳ Loading…</span></div>
+    </div>
+  </div>
+  <div class="ticker-bar">
+    <div class="ticker-label lbl-fuel">⛽ Fuel</div>
+    <div class="ticker-scroll">
+      <div class="ticker-track" id="ticker-fuel"><span class="ticker-item">⏳ Loading…</span></div>
+    </div>
+  </div>
+  <div class="ticker-bar">
+    <div class="ticker-label lbl-solar">☀️ Solar <span id="solar-live-dot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#6b8f72;margin-left:4px;vertical-align:middle;transition:background .4s"></span></div>
+    <div class="ticker-scroll">
+      <div class="ticker-track" id="ticker-solar"><span class="ticker-item">⏳ Loading…</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="wrap">
+    <div class="hero-badge">🇵🇰 Pakistan Live Rates</div>
+    <h1>Pakistan Market Rates — <span style="color:var(--green)">Rates, Prices &amp; Market Indicators</span></h1>
+    <p>Currency exchange rates, OGRA fuel prices, gold & silver spot prices, PSX KSE-100 index, and solar equipment prices — all in one place.</p>
+    <div class="hero-meta"><span class="live-dot"></span> Auto-refreshed · <span id="page-time">—</span> · <span id="refresh-countdown" style="color:var(--muted)">Next refresh in 2:00</span></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="disclaimer">
+    ⚠️ All rates are indicative and for reference only. Not for financial or trading decisions. Currency rates: mid-market. Gold: spot price. Fuel: OGRA notified prices. PSX: 15-min delay.
+  </div>
+
+  <div class="grid">
+
+    <!-- Currency -->
+    <div class="card">
+      <div class="card-title">💱 Live Exchange Rates (PKR) <span class="badge-src" id="cur-updated">—</span></div>
+      <div id="currency-body"><div class="loading"></div></div>
+      <!-- Currency Converter -->
+      <div class="converter-box">
+        <div class="converter-title">🔁 Quick Currency Converter</div>
+        <div class="converter-row">
+          <input type="number" id="conv-amount" class="conv-input" value="1" min="0" step="any">
+          <select id="conv-from" class="conv-select"></select>
+          <button class="conv-swap" id="conv-swap-btn" title="Swap currencies">⇄</button>
+          <select id="conv-to" class="conv-select"></select>
+        </div>
+        <div class="conv-result-box">
+          <div>
+            <div class="conv-result" id="conv-result">—</div>
+            <div class="conv-result-label" id="conv-result-label">&nbsp;</div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);text-align:right;line-height:1.5" id="conv-rate-box"></div>
+        </div>
+      </div>
+      <div class="source-line" style="margin-top:14px">📡 Source: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a> — indicative mid-market rates. Updated daily. Indicative rates only. Not for financial or trading decisions.</div>
+    </div>
+
+    <!-- Fuel -->
+    <div class="card">
+      <div class="card-title">⛽ Pakistan Fuel Prices (OGRA) <span class="badge-src" style="white-space:nowrap">Rs/Litre · LPG/kg</span>
+        <a href="#" onclick="openFuelAdmin();return false;" title="Update fuel prices" style="background:none;border:none;cursor:pointer;font-size:13px;color:var(--muted);padding:2px 6px;border-radius:6px;opacity:0.4;transition:.2s;text-decoration:none" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.4'">✏️</a>
+      </div>
+      <div id="fuel-body"><div class="loading"></div></div>
+      <!-- Fuel History -->
+      <div id="fuel-history-box"></div>
+      <div class="source-line">📡 Source: <a href="https://psopk.com/en/fuels/fuel-prices" target="_blank" rel="noopener">psopk.com</a> / <a href="https://www.ogra.org.pk" target="_blank" rel="noopener">OGRA</a> — official notified prices.</div>
+    </div>
+
+    <!-- Gold & Silver -->
+    <div class="card">
+      <div class="card-title">🥇 Gold &amp; Silver Spot <span class="badge-src">XAU / XAG</span></div>
+      <div id="gold-body"><div class="loading"></div></div>
+      <div class="source-line">📡 Source: <a href="https://xaus.com" target="_blank" rel="noopener">xaus.com</a> — indicative spot price. © XAUS. For reference only.</div>
+    </div>
+
+    <!-- PSX -->
+    <div class="card" style="grid-column:1/-1">
+      <div class="card-title">📊 Pakistan Stock Exchange — KSE-100 <span class="badge-src">15-min delay</span></div>
+      <div id="psx-body"><div class="loading"></div></div>
+      <div class="source-line">📡 Source: Pakistan Stock Exchange (PSX) — 15-minute delayed data.</div>
+    </div>
+
+    <!-- KSE Top Stocks -->
+    <div class="card" style="grid-column:1/-1">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <div class="card-title" style="margin-bottom:0">📈 <span id="stocks-index-label">KSE-100</span> Companies <span class="badge-src" id="stocks-src-badge">PSX · 15-min delay</span></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden">
+            <button id="btn-kse30" onclick="switchIndex('kse30')" style="background:transparent;color:var(--muted);border:none;padding:4px 12px;font-size:12px;font-weight:600;cursor:pointer">KSE-30</button>
+            <button id="btn-kse100" onclick="switchIndex('kse100')" style="background:var(--green);color:#0a1a0f;border:none;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer">KSE-100</button>
+          </div>
+          <span id="stocks-time" style="font-size:11px;color:var(--muted)"></span>
+        </div>
+      </div>
+      <!-- Search box -->
+      <div style="margin-bottom:8px">
+        <input id="stocks-search" type="text" placeholder="🔍  Search symbol or company…" oninput="stocksSearch(this.value)" autocomplete="new-password" style="width:100%;background:#0d1a10;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;padding:8px 12px;outline:none;transition:.15s" onfocus="this.style.borderColor='var(--green)'" onblur="this.style.borderColor='var(--border)'">
+      </div>
+      <!-- Sector + Sharia + Favourites filter bar -->
+      <div id="stocks-filters" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center">
+        <button class="sf-btn active" onclick="setSectorFilter('all')" data-f="all">All</button>
+        <button class="sf-btn" onclick="setSectorFilter('fav')" data-f="fav" id="btn-fav-filter">⭐ Favourites</button>
+        <button class="sf-btn" onclick="setSectorFilter('sharia')" data-f="sharia">☪️ Sharia</button>
+        <button class="sf-btn" onclick="setSectorFilter('bank')" data-f="bank">🏦 Banks</button>
+        <button class="sf-btn" onclick="setSectorFilter('cement')" data-f="cement">🏗️ Cement</button>
+        <button class="sf-btn" onclick="setSectorFilter('oil')" data-f="oil">🛢️ Oil &amp; Gas</button>
+        <button class="sf-btn" onclick="setSectorFilter('energy')" data-f="energy">⚡ Energy</button>
+        <button class="sf-btn" onclick="setSectorFilter('fert')" data-f="fert">🌾 Fertilizer</button>
+        <button class="sf-btn" onclick="setSectorFilter('tech')" data-f="tech">💻 Tech</button>
+        <button class="sf-btn" onclick="setSectorFilter('pharma')" data-f="pharma">💊 Pharma</button>
+        <button class="sf-btn" onclick="setSectorFilter('textile')" data-f="textile">🧵 Textile</button>
+        <button class="sf-btn" onclick="setSectorFilter('auto')" data-f="auto">🚗 Auto</button>
+        <button class="sf-btn" onclick="setSectorFilter('steel')" data-f="steel">⚙️ Steel</button>
+      </div>
+      <div id="stocks-body"><div class="loading"></div></div>
+      <div class="source-line">📡 Source: Pakistan Stock Exchange (PSX) — 15-min delayed prices. For reference only. Live during trading hours Mon–Fri 09:30–15:30 PKT.</div>
+    </div>
+
+
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 <a href="/">OutreachNest</a> · Rates are indicative and for reference only · <a href="/contact">Contact</a></p>
+    <p style="margin-top:6px">Currency: ExchangeRate-API · Fuel: OGRA official rates · Gold: xaus.com · PSX: dps.psx.com.pk (15-min delay)</p>
+  </div>
+</footer>
+
+<script>
+// ── Helpers ──────────────────────────────────────────────────────────
+function todayPK(){
+  return new Date().toLocaleDateString('en-PK',{timeZone:'Asia/Karachi',day:'numeric',month:'short',year:'numeric'});
+}
+function fmt(n,dec){ return n!=null ? Number(n).toLocaleString('en-PK',{minimumFractionDigits:dec||2,maximumFractionDigits:dec||2}) : '—'; }
+
+// Page time
+document.getElementById('page-time').textContent = 'As of ' + new Date().toLocaleString('en-PK',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'});
+
+// ── Auto-refresh every 2 minutes ─────────────────────────────────────
+(function(){
+  var REFRESH_SECS = 2 * 60; // 2 minutes
+  var remaining = REFRESH_SECS;
+  var el = document.getElementById('refresh-countdown');
+  function tick(){
+    remaining--;
+    if(remaining <= 0){ window.location.reload(); return; }
+    var m = Math.floor(remaining/60);
+    var s = remaining % 60;
+    if(el) el.textContent = 'Next refresh in ' + m + ':' + (s<10?'0':'')+s;
+  }
+  setInterval(tick, 1000);
+})();
+
+// ── Ticker — 3 simultaneous stacked rows ─────────────────────────────
+var _tickerData = { rates:{}, fuel:{}, gold:{}, psx:{}, stocks:[], stockGroup:'kse100' };
+
+// ── Ticker scroll engine — RAF based, never stalls ─────────────────────
+var _tickerScrollers = {}; // id → {pos, speed, halfW, paused, rafId}
+
+function fillTrack(id, items){
+  if(!items.length) return;
+  var html = items.map(function(i){ return '<span class="ticker-item">'+i+'</span>'; }).join('');
+  var el = document.getElementById(id);
+  el.innerHTML = html + html; // duplicate for seamless loop
+  el.style.transform = 'translateX(0)';
+  // stop old RAF if running
+  var old = _tickerScrollers[id];
+  if(old && old.rafId) cancelAnimationFrame(old.rafId);
+  startTickerScroll(id);
+}
+
+function startTickerScroll(id){
+  var el = document.getElementById(id);
+  if(!el) return;
+  // measure half-width (= one copy of items)
+  var halfW = el.scrollWidth / 2;
+  if(halfW < 1){ setTimeout(function(){ startTickerScroll(id); }, 200); return; }
+  // px per second — same speed on mobile and desktop
+  var speedMap = { 'ticker-fuel': 75, 'ticker-solar': 45, 'ticker-market': 60 };
+  var speed = speedMap[id] || 70;
+  var state = { pos: 0, speed: speed, halfW: halfW, paused: false, rafId: null, lastT: null };
+  _tickerScrollers[id] = state;
+
+  // pause on hover/touch
+  var wrap = el.closest('.ticker-scroll');
+  if(wrap){
+    wrap.addEventListener('mouseenter', function(){ state.paused = true; });
+    wrap.addEventListener('mouseleave', function(){ state.paused = false; });
+    wrap.addEventListener('touchstart', function(){ state.paused = true; }, {passive:true});
+    wrap.addEventListener('touchend',   function(){ state.paused = false; });
+  }
+
+  function tick(ts){
+    if(state.lastT === null) state.lastT = ts;
+    var dt = Math.min((ts - state.lastT) / 1000, 0.1); // cap at 100ms (tab switch protection)
+    state.lastT = ts;
+    if(!state.paused){
+      state.pos += state.speed * dt;
+      if(state.pos >= state.halfW) state.pos -= state.halfW; // seamless reset
+      el.style.transform = 'translateX(-' + state.pos.toFixed(2) + 'px)';
+    }
+    state.rafId = requestAnimationFrame(tick);
+  }
+  state.rafId = requestAnimationFrame(tick);
+}
+
+function buildTicker(){
+  var r = _tickerData.rates;
+  var f = _tickerData.fuel;
+  var g = _tickerData.gold;
+  var p = _tickerData.psx;
+
+  // ── Row 1: Market — Gold 22K/24K/Silver per tola + KSE-100 index + top stocks ──
+  var market = [];
+  var TOZ_PER_TOLA = 11.6638 / 31.1035;
+  if(g.goldPKR){
+    var g24t = Math.round(g.goldPKR * TOZ_PER_TOLA);
+    var g22t = Math.round(g24t * 22/24);
+    market.push('🥇 Gold 24K <span class="tval up">Rs '+g24t.toLocaleString()+'/tola</span>');
+    market.push('🥇 Gold 22K <span class="tval up">Rs '+g22t.toLocaleString()+'/tola</span>');
+  }
+  if(g.silverPKR){
+    var sT = Math.round(g.silverPKR * TOZ_PER_TOLA);
+    market.push('🥈 Silver <span class="tval up">Rs '+sT.toLocaleString()+'/tola</span>');
+  }
+  if(p.price) market.push('📊 KSE-100 <span class="tval '+(p.chg>=0?'up':'dn')+'">'+Math.round(p.price).toLocaleString()+' '+(p.chg>=0?'▲':'▼')+Math.abs(p.chg).toFixed(0)+'</span>');
+  // KSE stocks — use active group (kse30 or kse100)
+  var st = (typeof getActiveStocks === 'function') ? getActiveStocks() : (_tickerData.stocks||[]);
+  for(var i=0;i<st.length;i++){
+    var s=st[i];
+    var clr=s.chg>=0?'up':'dn', arr=s.chg>=0?'▲':'▼';
+    market.push('📈 '+s.sym+' <span class="tval '+clr+'">'+Math.round(s.price).toLocaleString()+' '+arr+Math.abs(s.chg).toFixed(1)+'%</span>');
+  }
+  fillTrack('ticker-market', market);
+
+  // ── Row 2: Fuel ──
+  var fuel = [];
+  if(f.petrol)   fuel.push('🟡 Petrol <span class="tval neu">Rs'+fmt(f.petrol,0)+'/L</span>');
+  if(f.diesel)   fuel.push('🔴 Diesel <span class="tval neu">Rs'+fmt(f.diesel,0)+'/L</span>');
+  if(f.kerosene) fuel.push('🔵 Kerosene <span class="tval neu">Rs'+fmt(f.kerosene,2)+'/L</span>');
+  if(f.lpg)      fuel.push('🟠 LPG <span class="tval neu">Rs'+fmt(f.lpg,0)+'/kg</span>');
+  var h0=FUEL_HISTORY[0], h1=FUEL_HISTORY[1];
+  if(h0&&h1){
+    var pd=h0.petrol-h1.petrol, dd=h0.diesel-h1.diesel;
+    fuel.push('📅 '+h0.date
+      +' — Petrol <span class="tval '+(pd<=0?'up':'dn')+'">'+(pd<=0?'▼':'▲')+Math.abs(pd).toFixed(0)+'</span>'
+      +' · Diesel <span class="tval '+(dd<=0?'up':'dn')+'">'+(dd<=0?'▼':'▲')+Math.abs(dd).toFixed(0)+'</span>');
+  }
+  fillTrack('ticker-fuel', fuel);
+
+  // ── Row 3: Solar — built from SOLAR object (fetched live from /api/solar) ──
+  renderSolarTicker();
+}
+
+function renderSolarTicker(){
+  var solar = [];
+  (SOLAR.panels||[]).forEach(function(p){
+    var icon='🔆';
+    var priceNum = typeof p.price==='number' ? p.price : parseInt(String(p.price).replace(/,/g,''));
+    solar.push(icon+' '+p.name+' <span class="tval neu">Rs '+priceNum.toLocaleString()+'</span>');
+  });
+  (SOLAR.inverters||[]).forEach(function(p){
+    var priceNum = typeof p.price==='number' ? p.price : parseInt(String(p.price).replace(/,/g,''));
+    solar.push('⚡ '+p.name+' <span class="tval neu">Rs '+priceNum.toLocaleString()+'</span>');
+  });
+  (SOLAR.batteries||[]).forEach(function(p){
+    var priceNum = typeof p.price==='number' ? p.price : parseInt(String(p.price).replace(/,/g,''));
+    solar.push('🔋 '+p.name+' <span class="tval neu">Rs '+priceNum.toLocaleString()+'</span>');
+  });
+  if(SOLAR.updatedAt) solar.push('🗓️ Solar rates updated: '+SOLAR.updatedAt+(SOLAR.source&&SOLAR.source!=='fallback'?' · '+SOLAR.source:''));
+  if(solar.length>0) fillTrack('ticker-solar', solar);
+}
+
+// ── Currency ─────────────────────────────────────────────────────────
+var PAIRS = [
+  {code:'USD',flag:'🇺🇸',name:'US Dollar'},
+  {code:'EUR',flag:'🇪🇺',name:'Euro'},
+  {code:'GBP',flag:'🇬🇧',name:'British Pound'},
+  {code:'SAR',flag:'🇸🇦',name:'Saudi Riyal'},
+  {code:'AED',flag:'🇦🇪',name:'UAE Dirham'},
+  {code:'CNY',flag:'🇨🇳',name:'Chinese Yuan'},
+  {code:'JPY',flag:'🇯🇵',name:'Japanese Yen'},
+  {code:'INR',flag:'🇮🇳',name:'Indian Rupee'},
+];
+fetch('https://api.exchangerate-api.com/v4/latest/USD')
+  .then(function(r){return r.json();})
+  .then(function(data){
+    var rates = data.rates||{};
+    var pkr = rates.PKR||278;
+    var html='';
+    PAIRS.forEach(function(p){
+      var rate = p.code==='USD' ? pkr : (pkr/(rates[p.code]||1));
+      html+='<div class="row"><div class="row-label"><span class="row-flag">'+p.flag+'</span>'+p.name+' ('+p.code+')</div>'
+        +'<div><span class="row-val">Rs'+fmt(rate,2)+'</span></div></div>';
+      if(p.code==='USD') _tickerData.rates.USD_PKR=rate;
+      if(p.code==='EUR') _tickerData.rates.EUR_PKR=rate;
+      if(p.code==='GBP') _tickerData.rates.GBP_PKR=rate;
+      if(p.code==='SAR') _tickerData.rates.SAR_PKR=rate;
+      if(p.code==='AED') _tickerData.rates.AED_PKR=rate;
+    });
+    document.getElementById('currency-body').innerHTML=html;
+    document.getElementById('cur-updated').textContent='Updated: '+data.date;
+    buildTicker();
+    // Setup converter with all rates (base USD)
+    var allRates = rates;
+    allRates.PKR = pkr;
+    setupConverter(allRates, pkr);
+    // Now fetch gold with PKR rate
+    fetchGold(pkr);
+  })
+  .catch(function(){
+    document.getElementById('currency-body').innerHTML='<div class="loading" style="color:var(--red)">Could not load rates</div>';
+  });
+
+// ── Currency Converter ────────────────────────────────────────────────
+var _convRates = {}; // base USD rates
+function setupConverter(rates, pkrRate) {
+  _convRates = rates;
+  var CONV_PAIRS = [
+    {code:'PKR',flag:'🇵🇰',name:'PKR — Pakistani Rupee'},
+    {code:'USD',flag:'🇺🇸',name:'USD — US Dollar'},
+    {code:'EUR',flag:'🇪🇺',name:'EUR — Euro'},
+    {code:'GBP',flag:'🇬🇧',name:'GBP — British Pound'},
+    {code:'SAR',flag:'🇸🇦',name:'SAR — Saudi Riyal'},
+    {code:'AED',flag:'🇦🇪',name:'AED — UAE Dirham'},
+    {code:'CNY',flag:'🇨🇳',name:'CNY — Chinese Yuan'},
+    {code:'JPY',flag:'🇯🇵',name:'JPY — Japanese Yen'},
+    {code:'INR',flag:'🇮🇳',name:'INR — Indian Rupee'},
+    {code:'CAD',flag:'🇨🇦',name:'CAD — Canadian Dollar'},
+    {code:'AUD',flag:'🇦🇺',name:'AUD — Australian Dollar'},
+    {code:'CHF',flag:'🇨🇭',name:'CHF — Swiss Franc'},
+  ];
+  var fromSel = document.getElementById('conv-from');
+  var toSel   = document.getElementById('conv-to');
+  CONV_PAIRS.forEach(function(p){
+    var o1 = document.createElement('option'); o1.value=p.code; o1.textContent=p.flag+' '+p.code; fromSel.appendChild(o1);
+    var o2 = document.createElement('option'); o2.value=p.code; o2.textContent=p.flag+' '+p.code; toSel.appendChild(o2);
+  });
+  // Default: USD → PKR
+  fromSel.value = 'USD';
+  toSel.value   = 'PKR';
+  calcConv();
+  document.getElementById('conv-amount').addEventListener('input', calcConv);
+  fromSel.addEventListener('change', calcConv);
+  toSel.addEventListener('change', calcConv);
+  // Swap button
+  document.getElementById('conv-swap-btn').addEventListener('click', function(){
+    var tmp = fromSel.value;
+    fromSel.value = toSel.value;
+    toSel.value = tmp;
+    calcConv();
+  });
+}
+function calcConv(){
+  var amount = parseFloat(document.getElementById('conv-amount').value);
+  var from   = document.getElementById('conv-from').value;
+  var to     = document.getElementById('conv-to').value;
+  if(isNaN(amount)||!_convRates[from]||!_convRates[to]){
+    document.getElementById('conv-result').textContent='—';
+    document.getElementById('conv-result-label').textContent='';
+    return;
+  }
+  // Convert via USD base: amount / fromRate * toRate
+  var inUSD   = amount / _convRates[from];
+  var result  = inUSD * _convRates[to];
+  var decTo   = (to==='JPY'||to==='PKR'||to==='INR') ? 0 : 2;
+  var decFrom = (from==='JPY'||from==='PKR'||from==='INR') ? 0 : 4;
+  var rate1   = _convRates[to]/_convRates[from];   // 1 from → to
+  var rate2   = _convRates[from]/_convRates[to];   // 1 to → from
+  document.getElementById('conv-result').textContent =
+    result.toLocaleString('en',{minimumFractionDigits:decTo,maximumFractionDigits:decTo})+' '+to;
+  document.getElementById('conv-result-label').textContent =
+    amount.toLocaleString('en',{maximumFractionDigits:2})+' '+from+' → '+to;
+  var rateBox = document.getElementById('conv-rate-box');
+  if(rateBox) rateBox.innerHTML =
+    '1 '+from+' = '+rate1.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:4})+' '+to+'<br>'
+   +'1 '+to+' = '+rate2.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:4})+' '+from;
+}
+
+// ── Fuel ─────────────────────────────────────────────────────────────
+// OGRA announces prices twice/month — update fallback manually each announcement
+// FUEL_HISTORY[0] is always the latest — FUEL_FALLBACK auto-derived from it
+// To update prices: ONLY edit FUEL_HISTORY array below, nothing else needed here
+var FUEL_FALLBACK = null; // set after FUEL_HISTORY defined
+fetch('/api/fuel', {headers:{'Referer':window.location.href}})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if(d.error||!d.petrol) throw new Error('no data');
+    renderFuel(d);
+    renderFuelHistory();
+    _tickerData.fuel={petrol:d.petrol,diesel:d.diesel};
+    buildTicker();
+  })
+  .catch(function(){
+    renderFuel(FUEL_FALLBACK);
+    renderFuelHistory();
+    _tickerData.fuel={petrol:FUEL_FALLBACK.petrol,diesel:FUEL_FALLBACK.diesel};
+    buildTicker();
+  });
+
+function renderFuel(d){
+  var items=[
+    {key:'petrol',  icon:'🟡',name:'Petrol (MS)'},
+    {key:'diesel',  icon:'🔴',name:'Hi-Speed Diesel'},
+    {key:'kerosene',icon:'🔵',name:'Kerosene (SKO)'},
+    {key:'lpg',     icon:'🟠',name:'LPG (per kg)'},
+  ];
+  var html='';
+  items.forEach(function(item){
+    var price=d[item.key]; if(!price) return;
+    var unit = item.key==='lpg' ? '/ kg' : '/ litre';
+    html+='<div class="row"><div class="row-label">'+item.icon+' '+item.name+'</div>'
+      +'<div><span class="row-val">Rs'+fmt(price,2)+'</span><span class="row-unit">'+unit+'</span></div></div>';
+  });
+  // Date display — format YYYY-MM-DD to readable
+  var dateStr = '—';
+  if(d.effective){
+    try{
+      var parts = d.effective.split('-');
+      var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      dateStr = parts[2]+' '+months[parseInt(parts[1],10)-1]+' '+parts[0];
+    }catch(e){ dateStr = d.effective; }
+  }
+  var srcLabel = d.source === 'autoones.com'  ? '📡 Live: <a href="https://autoones.com/petrol-prices-in-pakistan" target="_blank" rel="noopener" style="color:#4a7a6a">autoones.com</a>'
+               : d.source === 'psopk.com'   ? '📡 Live: <a href="https://psopk.com/en/fuels/fuel-prices" target="_blank" rel="noopener" style="color:#4a7a6a">psopk.com</a>'
+               : d.source === 'ogra.org.pk' ? '📡 Live: <a href="https://www.ogra.org.pk" target="_blank" rel="noopener" style="color:#4a7a6a">ogra.org.pk</a>'
+               : '📡 Source: <a href="https://www.ogra.org.pk" target="_blank" rel="noopener" style="color:#4a7a6a">OGRA official</a>';
+  html+='<div style="font-size:11px;color:var(--muted);margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">'
+      +'📅 Effective: <strong style="color:var(--dim)">'+dateStr+'</strong>'
+      +' &nbsp;·&nbsp; '+srcLabel
+      +'</div>';
+  document.getElementById('fuel-body').innerHTML=html;
+}
+
+// ── Fuel Price History ────────────────────────────────────────────────
+// Fuel prices loaded from Google Sheet — edit Sheet to update, no code change needed
+// Sheet: https://docs.google.com/spreadsheets/d/15Qzjr9tgA5gYz3QnHBuhEJPp9VGyu6hgNaG1pV7m2fk
+var FUEL_HISTORY = [
+  { date:'28 Nov 2026', petrol:312.00, diesel:346.00, kerosene:329.54, lpg:279.34 },
+  { date:'27 Nov 2026', petrol:313.00, diesel:346.00, kerosene:329.54, lpg:279.34 },
+  { date:'26 Nov 2026', petrol:314.00, diesel:348.00, kerosene:329.54, lpg:279.34 },
+  { date:'25 Nov 2026', petrol:318.00, diesel:353.00, kerosene:329.54, lpg:279.34 },
+  { date:'24 Nov 2026', petrol:319.00, diesel:357.00, kerosene:177.59, lpg:294.00 },
+  { date:'21 Nov 2026', petrol:322.00, diesel:357.00, kerosene:177.59, lpg:294.00 },
+  { date:'20 Nov 2026', petrol:323.00, diesel:355.00, kerosene:177.59, lpg:294.00 },
+  { date:'19 Nov 2026', petrol:322.00, diesel:355.00, kerosene:177.59, lpg:294.00 },
+  { date:'18 Nov 2026', petrol:325.00, diesel:358.00, kerosene:177.59, lpg:294.00 },
+  { date:'17 Nov 2026', petrol:328.00, diesel:358.00, kerosene:177.59, lpg:294.00 },
+  { date:'14 Nov 2026', petrol:330.00, diesel:360.00, kerosene:177.59, lpg:294.00 },
+  { date:'13 Nov 2026', petrol:332.00, diesel:360.00, kerosene:177.59, lpg:294.00 },
+  { date:'12 Nov 2026', petrol:335.00, diesel:364.00, kerosene:177.59, lpg:294.00 },
+  { date:'11 Nov 2026', petrol:338.00, diesel:371.00, kerosene:177.59, lpg:294.00 },
+  { date:'07 Nov 2026', petrol:346.00, diesel:378.00, kerosene:177.59, lpg:294.00 },
+  { date:'06 Nov 2026', petrol:352.59, diesel:382.25, kerosene:177.59, lpg:294.00 },
+  { date:'05 Nov 2026', petrol:362.00, diesel:387.81, kerosene:177.59, lpg:294.00 },
+  { date:'04 Nov 2026', petrol:369.06, diesel:391.52, kerosene:177.59, lpg:294.00 },
+  { date:'03 Nov 2026', petrol:374.51, diesel:395.20, kerosene:177.59, lpg:294.00 },
+  { date:'31 Oct 2026', petrol:377.91, diesel:402.96, kerosene:177.59, lpg:296.00 },
+];
+
+// Auto-derive FUEL_FALLBACK from latest history entry — never edit FUEL_FALLBACK manually
+(function(){
+  var h = FUEL_HISTORY[0];
+  var d = new Date(h.date);
+  var yyyy = d.getFullYear(), mm = ('0'+(d.getMonth()+1)).slice(-2), dd = ('0'+d.getDate()).slice(-2);
+  FUEL_FALLBACK = { petrol: h.petrol, diesel: h.diesel, kerosene: h.kerosene || 177.59, lpg: h.lpg || 294, effective: yyyy+'-'+mm+'-'+dd };
+})();
+
+// Load latest data from Google Sheet and merge into FUEL_HISTORY
+(function(){
+  var SHEET_ID = '15Qzjr9tgA5gYz3QnHBuhEJPp9VGyu6hgNaG1pV7m2fk';
+  var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&sheet=Sheet1';
+  fetch(url)
+    .then(function(r){ return r.text(); })
+    .then(function(csv){
+      var lines = csv.trim().split('\n').slice(1); // skip header
+      var sheetData = [];
+      lines.forEach(function(line){
+        var cols = line.replace(/"/g,'').split(',');
+        if(cols.length < 5) return;
+        var entry = {
+          date: cols[0].trim(),
+          petrol: parseFloat(cols[1]) || 0,
+          diesel: parseFloat(cols[2]) || 0,
+          kerosene: parseFloat(cols[3]) || 0,
+          lpg: parseFloat(cols[4]) || 0
+        };
+        if(entry.date && entry.petrol) sheetData.push(entry);
+      });
+      if(!sheetData.length) return;
+      // Sort newest first — parse "28 Nov 2026" format correctly
+      var MON = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+      function parseDate(s){
+        var m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
+        if(m) return new Date(parseInt(m[3]), MON[m[2]]||0, parseInt(m[1]));
+        return new Date(s);
+      }
+      // Deduplicate by date — keep first occurrence (newest data)
+      var seen = {};
+      sheetData = sheetData.filter(function(e){
+        var key = e.date.trim();
+        if(seen[key]) return false;
+        seen[key] = true;
+        return true;
+      });
+      sheetData.sort(function(a,b){ return parseDate(b.date) - parseDate(a.date); });
+      FUEL_HISTORY = sheetData;
+      // Update fallback
+      var h = FUEL_HISTORY[0];
+      var d = new Date(h.date);
+      var yyyy = d.getFullYear(), mm = ('0'+(d.getMonth()+1)).slice(-2), dd = ('0'+d.getDate()).slice(-2);
+      FUEL_FALLBACK = { petrol: h.petrol, diesel: h.diesel, kerosene: h.kerosene || 177.59, lpg: h.lpg || 294, effective: yyyy+'-'+mm+'-'+dd };
+      // Re-render
+      renderFuelCard();
+      renderFuelHistory();
+    })
+    .catch(function(){ /* fallback to hardcoded data */ });
+})();
+function chgBadge(cur, prv){
+  if(prv == null) return '';
+  var diff = cur - prv;
+  if(Math.abs(diff) < 0.005) return '<span style="font-size:9px;color:var(--muted)">—</span>';
+  var clr = diff > 0 ? '#f87171' : '#4ade80';
+  var arr = diff > 0 ? '▲' : '▼';
+  return '<span style="font-size:9px;color:'+clr+'">'+arr+Math.abs(diff).toFixed(0)+'</span>';
+}
+function cellVal(val, badge){
+  // value on top line, change badge below — stacked in a small div
+  return '<div style="text-align:right;line-height:1.2">'
+       + '<div style="font-size:13px;font-weight:700;color:var(--yellow)">'+val+'</div>'
+       + '<div style="min-height:13px">'+badge+'</div>'
+       + '</div>';
+}
+function cellSmall(val, badge){
+  return '<div style="text-align:right;line-height:1.2">'
+       + '<div style="font-size:12px;color:var(--dim)">'+val+'</div>'
+       + '<div style="min-height:13px">'+badge+'</div>'
+       + '</div>';
+}
+function renderFuelHistory(){
+  if(!FUEL_HISTORY.length) return;
+  // 5 columns: Date | Petrol | Diesel | Kero | LPG
+  var COLS = '1fr 56px 56px 50px 54px';
+  var SHOW_INIT = 7;
+  var showAll = false;
+
+  function buildTable(limit){
+    var rows = limit ? FUEL_HISTORY.slice(0,limit) : FUEL_HISTORY;
+    var html = '<div style="display:grid;grid-template-columns:'+COLS+';font-size:10px;color:var(--muted);font-weight:600;padding:4px 0;border-bottom:1px solid var(--border);letter-spacing:.03em">'
+             + '<span>Date</span>'
+             + '<span style="text-align:right">Petrol</span>'
+             + '<span style="text-align:right">Diesel</span>'
+             + '<span style="text-align:right">Kero</span>'
+             + '<span style="text-align:right">LPG/kg</span></div>';
+    for(var i=0;i<rows.length;i++){
+      var row   = rows[i];
+      var older = FUEL_HISTORY[i+1] || null;
+      var isCurrent = (i===0);
+      var pb = chgBadge(row.petrol,  older?older.petrol:null);
+      var db = chgBadge(row.diesel,  older?older.diesel:null);
+      var kb = chgBadge(row.kerosene,older?older.kerosene:null);
+      var lb = row.lpg ? chgBadge(row.lpg, older&&older.lpg?older.lpg:null) : '';
+      html += '<div style="display:grid;grid-template-columns:'+COLS+';padding:6px 0;border-bottom:1px solid rgba(30,53,35,.4);align-items:start'+(isCurrent?';background:rgba(74,222,128,.05);border-radius:4px':'')+'">'
+            + '<div style="font-size:11px;color:'+(isCurrent?'var(--green)':'var(--dim)')+';padding-top:2px">'+row.date
+            + (isCurrent?'<br><span style="font-size:9px;background:rgba(74,222,128,.18);color:var(--green);padding:1px 5px;border-radius:4px;font-weight:700">current</span>':'')
+            + '</div>'
+            + cellVal(row.petrol.toFixed(0), pb)
+            + cellVal(row.diesel.toFixed(0), db)
+            + cellSmall(row.kerosene.toFixed(0), kb)
+            + cellSmall(row.lpg ? row.lpg.toFixed(0) : '—', lb)
+            + '</div>';
+    }
+    return html;
+  }
+
+  function render(){
+    var limit = showAll ? 0 : SHOW_INIT;
+    var total = FUEL_HISTORY.length;
+    var html = '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">'
+             + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'
+             + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase">📋 Price History — changes only <span style="text-transform:none;font-weight:400;font-size:10px">(Rs/Litre · LPG/kg)</span></div>'
+             + (total>SHOW_INIT ? '<button id="fh-toggle" style="font-size:10px;color:var(--green);background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.2);border-radius:6px;padding:2px 8px;cursor:pointer">'+(showAll?'Show less ▲':'Show all '+total+' ▼')+'</button>' : '')
+             + '</div>'
+             + buildTable(limit)
+             + '</div>';
+    document.getElementById('fuel-history-box').innerHTML = html;
+    var btn = document.getElementById('fh-toggle');
+    if(btn) btn.addEventListener('click', function(){ showAll=!showAll; render(); });
+  }
+  render();
+}
+
+// ── Gold & Silver ─────────────────────────────────────────────────────
+// 1 troy oz = 31.1035g | 1 tola = 11.6638g
+var TROY_OZ_PER_TOLA = 11.6638 / 31.1035; // 0.37499
+function renderGold(goldUSD, pkrRate, source, silverUSD){
+  var goldPKR    = goldUSD * pkrRate;
+  // Per tola calculations
+  var gold24kTola = goldPKR * TROY_OZ_PER_TOLA;           // 24K pure
+  var gold22kTola = gold24kTola * (22/24);                 // 22K
+  var gold21kTola = gold24kTola * (21/24);                 // 21K
+  // Per 10g calculations
+  var gold24k10g  = goldPKR * 10 / 31.1035;
+  var gold22k10g  = gold24k10g * (22/24);
+  var html='';
+  // ── Gold header row ──
+  html+='<div class="gold-row">'
+      +'<div><div class="gold-name">🥇 Gold</div></div>'
+      +'<div style="text-align:right">'
+      +'<div class="gold-usd" style="font-size:12px;color:var(--muted)">Spot: $'+fmt(goldUSD,2)+'/troy oz</div>'
+      +'</div></div>';
+  // ── Per Tola table ──
+  html+='<div style="margin-top:10px">'
+      +'<div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Per Tola (11.66g)</div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)">'
+      +'<span style="font-size:13px;color:var(--dim)">24 Karat</span>'
+      +'<span style="font-size:16px;font-weight:700;color:var(--yellow)">Rs'+Math.round(gold24kTola).toLocaleString()+'</span>'
+      +'</div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)">'
+      +'<span style="font-size:13px;color:var(--dim)">22 Karat</span>'
+      +'<span style="font-size:16px;font-weight:700;color:var(--yellow)">Rs'+Math.round(gold22kTola).toLocaleString()+'</span>'
+      +'</div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0">'
+      +'<span style="font-size:13px;color:var(--dim)">21 Karat</span>'
+      +'<span style="font-size:15px;font-weight:600;color:var(--dim)">Rs'+Math.round(gold21kTola).toLocaleString()+'</span>'
+      +'</div>'
+      +'</div>';
+  // ── Per 10g row ──
+  html+='<div style="margin-top:8px;display:flex;gap:12px;font-size:11px;color:var(--muted)">'
+      +'<span>Per 10g — 24K: <strong style="color:var(--dim)">Rs'+Math.round(gold24k10g).toLocaleString()+'</strong></span>'
+      +'<span>22K: <strong style="color:var(--dim)">Rs'+Math.round(gold22k10g).toLocaleString()+'</strong></span>'
+      +'</div>';
+  // ── Silver row ──
+  if(silverUSD && silverUSD>0){
+    var silverPKR     = silverUSD * pkrRate;
+    var silver10g     = silverPKR * 10 / 31.1035;
+    var silverTola    = silverPKR * TROY_OZ_PER_TOLA;
+    html+='<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center">'
+        +'<div><div class="gold-name" style="font-size:14px">🥈 Silver</div>'
+        +'<div style="font-size:11px;color:var(--muted)">Spot: $'+fmt(silverUSD,2)+'/troy oz</div></div>'
+        +'<div style="text-align:right">'
+        +'<div style="font-size:14px;font-weight:700;color:var(--dim)">Rs'+Math.round(silverTola).toLocaleString()+'/tola</div>'
+        +'<div style="font-size:11px;color:var(--muted)">Rs'+Math.round(silver10g).toLocaleString()+'/10g</div>'
+        +'</div></div></div>';
+    _tickerData.gold={goldPKR:goldPKR,silverPKR:silverPKR};
+  } else {
+    _tickerData.gold={goldPKR:goldPKR,silverPKR:0};
+  }
+  var goldNow = new Date().toLocaleString('en-PK',{timeZone:'Asia/Karachi',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  html+='<div style="font-size:10px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">'
+      +'📅 Live spot price · Updated: <strong style="color:var(--dim)">'+goldNow+' PKT</strong> · Source: '+source+'</div>';
+  document.getElementById('gold-body').innerHTML=html;
+  buildTicker();
+}
+function fetchGold(pkrRate){
+  // Try 1: xaus.com — free, CORS open, no key needed. Returns spot_usd_oz + silver + fx_rates.PKR
+  fetch('https://xaus.com/api/v1/spot')
+    .then(function(r){if(!r.ok)throw new Error('xaus-'+r.status);return r.json();})
+    .then(function(d){
+      var goldUSD   = d.spot_usd_oz || null;
+      var silverUSD = d.silver_usd_oz || null;
+      if(!goldUSD || goldUSD<100) throw new Error('invalid');
+      // Use PKR rate from xaus if available (more accurate than our currency fetch)
+      var rate = (d.fx_rates && d.fx_rates.PKR) ? d.fx_rates.PKR : pkrRate;
+      renderGold(goldUSD, rate, 'xaus.com', silverUSD);
+    })
+    .catch(function(){
+      // Try 2: Worker /api/gold proxy (xaus.com → metals.live → frankfurter server-side)
+      fetch('/api/gold', { headers: { 'Referer': window.location.href } })
+        .then(function(r){if(!r.ok)throw new Error('proxy-'+r.status);return r.json();})
+        .then(function(d){
+          var goldUSD   = d.XAU || null;
+          var silverUSD = d.XAG || null;
+          if(!goldUSD || goldUSD<100) throw new Error('invalid');
+          var rate = d.PKR ? d.PKR : pkrRate;
+          renderGold(goldUSD, rate, d.source||'metals.live', silverUSD);
+        })
+        .catch(function(){
+          document.getElementById('gold-body').innerHTML='<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">Gold data temporarily unavailable</div>';
+        });
+    });
+}
+
+// ── KSE-100 Stocks — Actual current constituents (Nov 2026, from dps.psx.com.pk/indices/KSE100)
+// Live prices override these on page load. Fallback prices from PSX closing Nov 24, 2026.
+var KSE30_STOCKS = [
+  {sym:'OGDC',   name:'Oil & Gas Dev. Co.',        price:311.86, chg: 0.39, vol: 555000, sector:'oil',    sharia:0},
+  {sym:'PPL',    name:'Pakistan Petroleum',         price:223.39, chg: 0.49, vol: 443000, sector:'oil',    sharia:0},
+  {sym:'ENGROH', name:'Engro Holdings',             price:303.44, chg: 0.11, vol:2163000, sector:'fert',   sharia:0},
+  {sym:'HBL',    name:'Habib Bank Ltd.',            price:307.00, chg: 1.30, vol: 574000, sector:'bank',   sharia:0},
+  {sym:'MCB',    name:'MCB Bank',                   price:404.99, chg:-0.05, vol:  35000, sector:'bank',   sharia:0},
+  {sym:'UBL',    name:'United Bank Ltd.',           price:433.00, chg: 0.51, vol: 393000, sector:'bank',   sharia:0},
+  {sym:'NBP',    name:'National Bank of Pak.',      price:181.00, chg: 2.24, vol:3750000, sector:'bank',   sharia:0},
+  {sym:'FFC',    name:'Fauji Fertilizer',           price:572.89, chg: 0.54, vol: 536000, sector:'fert',   sharia:1},
+  {sym:'PSO',    name:'Pakistan State Oil',         price:359.21, chg: 0.30, vol: 523000, sector:'oil',    sharia:0},
+  {sym:'LUCK',   name:'Lucky Cement',               price:435.02, chg: 1.33, vol: 614000, sector:'cement', sharia:1},
+  {sym:'MARI',   name:'Mari Energies',              price:725.96, chg: 0.28, vol: 202000, sector:'oil',    sharia:1},
+  {sym:'HUBC',   name:'Hub Power Co.',              price:213.32, chg: 0.28, vol:1503000, sector:'energy', sharia:0},
+  {sym:'EFERT',  name:'Engro Fertilizers',          price:218.62, chg: 0.16, vol: 311000, sector:'fert',   sharia:0},
+  {sym:'BAFL',   name:'Bank Alfalah',               price: 59.95, chg: 0.28, vol:1069000, sector:'bank',   sharia:0},
+  {sym:'BAHL',   name:'Bank AL Habib',              price:168.50, chg:-0.27, vol:  29000, sector:'bank',   sharia:0},
+  {sym:'KEL',    name:'K-Electric Ltd.',            price:  6.08, chg: 0.00, vol:4467000, sector:'energy', sharia:0},
+  {sym:'TRG',    name:'TRG Pakistan',               price: 53.95, chg:-0.17, vol: 592000, sector:'tech',   sharia:1},
+  {sym:'MEBL',   name:'Meezan Bank',                price:548.30, chg: 0.58, vol:  92000, sector:'bank',   sharia:1},
+  {sym:'DGKC',   name:'D.G. Khan Cement',           price:206.60, chg: 1.52, vol:1824000, sector:'cement', sharia:1},
+  {sym:'MLCF',   name:'Maple Leaf Cement',          price:108.66, chg: 1.78, vol:8572000, sector:'cement', sharia:1},
+  {sym:'CHCC',   name:'Cherat Cement',              price:293.50, chg: 0.92, vol:  57000, sector:'cement', sharia:1},
+  {sym:'FCCL',   name:'Fauji Cement',               price: 61.36, chg: 1.91, vol:4339000, sector:'cement', sharia:1},
+  {sym:'ISL',    name:'International Steels',       price: 83.30, chg: 1.51, vol:  28000, sector:'steel',  sharia:1},
+  {sym:'COLG',   name:'Colgate-Palmolive Pak.',     price:1212.01,chg: 0.11, vol:   1700, sector:'fmcg',   sharia:0},
+  {sym:'NESTLE', name:'Nestle Pakistan',            price:7010.01,chg: 0.15, vol:     79, sector:'fmcg',   sharia:0},
+  {sym:'SEARL',  name:'The Searle Company',         price: 82.66, chg: 0.63, vol:1425000, sector:'pharma', sharia:1},
+  {sym:'ABOT',   name:'Abbott Laboratories Pak.',  price:1025.01,chg: 0.05, vol:    925, sector:'pharma', sharia:0},
+  {sym:'GHGL',   name:'Ghani Glass',                price: 39.95, chg:-0.45, vol:  82000, sector:'steel',  sharia:1},
+  {sym:'SYS',    name:'Systems Limited',            price:111.32, chg: 1.67, vol: 435000, sector:'tech',   sharia:1},
+  {sym:'MTL',    name:'Millat Tractors',            price:295.00, chg:-0.27, vol:  82000, sector:'auto',   sharia:1},
+];
+
+// KSE-100 remaining 70 constituents (Nov 2026, actual PSX symbols)
+var KSE100_EXTRA = [
+  {sym:'ABL',    name:'Allied Bank Ltd.',           price:170.85, chg: 0.73, vol:  17000, sector:'bank',   sharia:0},
+  {sym:'AGP',    name:'AGP Limited',                price:153.50, chg: 0.78, vol:  48000, sector:'pharma', sharia:1},
+  {sym:'AHCL',   name:'Arif Habib Corp.',           price: 13.69, chg: 0.88, vol: 478000, sector:'bank',   sharia:0},
+  {sym:'AICL',   name:'Adamjee Insurance',          price: 80.99, chg: 1.52, vol: 681000, sector:'insure', sharia:0},
+  {sym:'AIRLINK',name:'Air Link Communication',     price:111.10, chg: 0.60, vol: 220000, sector:'tech',   sharia:1},
+  {sym:'AKBL',   name:'Askari Bank',                price:118.24, chg: 2.64, vol: 508000, sector:'bank',   sharia:0},
+  {sym:'APL',    name:'Attock Petroleum',           price:568.00, chg:-0.03, vol:  10000, sector:'oil',    sharia:1},
+  {sym:'ATLH',   name:'Atlas Honda',                price:1591.95,chg: 0.62, vol:    196, sector:'auto',   sharia:1},
+  {sym:'ATRL',   name:'Attock Refinery',            price:923.70, chg: 0.60, vol: 171000, sector:'oil',    sharia:1},
+  {sym:'BML',    name:'Bank Makramah',              price: 61.15, chg: 0.28, vol: 232000, sector:'bank',   sharia:1},
+  {sym:'BNWM',   name:'Bannu Woollen Mills',        price: 63.39, chg: 0.00, vol:    437, sector:'textile',sharia:1},
+  {sym:'BOP',    name:'Bank of Punjab',             price: 31.67, chg: 1.64, vol:16232000,sector:'bank',   sharia:0},
+  {sym:'BWCL',   name:'Bestway Cement',             price:463.60, chg: 0.02, vol:   9852, sector:'cement', sharia:1},
+  {sym:'CNERGY', name:'Cnergyico PK',               price: 11.72, chg: 1.21, vol:5776000, sector:'energy', sharia:0},
+  {sym:'CPHL',   name:'Citi Pharma',                price: 62.86, chg: 0.35, vol:  89000, sector:'pharma', sharia:1},
+  {sym:'DCR',    name:'Dolmen City REIT',           price: 39.05, chg: 0.08, vol: 104000, sector:'reit',   sharia:0},
+  {sym:'FABL',   name:'Faysal Bank',                price: 93.90, chg: 0.40, vol:  84000, sector:'bank',   sharia:0},
+  {sym:'FATIMA', name:'Fatima Fertilizer',          price:145.49, chg: 0.55, vol: 162000, sector:'fert',   sharia:1},
+  {sym:'FFL',    name:'Fauji Foods',                price: 14.71, chg: 0.62, vol:1388000, sector:'fmcg',   sharia:1},
+  {sym:'FHAM',   name:'First Habib Modaraba',       price: 28.58, chg:-0.21, vol:    984, sector:'bank',   sharia:1},
+  {sym:'GADT',   name:'Gadoon Textile Mills',       price:296.00, chg:-0.15, vol:   6444, sector:'textile',sharia:1},
+  {sym:'GAL',    name:'Ghandhara Automobiles',      price:529.01, chg: 0.80, vol:  54000, sector:'auto',   sharia:1},
+  {sym:'GHNI',   name:'Ghandhara Industries',       price:1189.00,chg: 0.40, vol:   9392, sector:'auto',   sharia:1},
+  {sym:'GLAXO',  name:'GlaxoSmithKline Pak.',       price:334.56, chg: 0.51, vol:  10000, sector:'pharma', sharia:0},
+  {sym:'HALEON', name:'Haleon Pakistan',            price:683.00, chg:-0.97, vol:  11000, sector:'pharma', sharia:0},
+  {sym:'HCAR',   name:'Honda Atlas Cars',           price:206.60, chg: 0.96, vol: 106000, sector:'auto',   sharia:0},
+  {sym:'HGFA',   name:'HBL Growth Fund',            price: 13.40, chg: 0.00, vol:  50000, sector:'fund',   sharia:1},
+  {sym:'HINOON', name:'Highnoon Laboratories',      price:975.49, chg:-0.09, vol:    535, sector:'pharma', sharia:1},
+  {sym:'HMB',    name:'Habib Metropolitan Bank',   price:105.80, chg: 1.72, vol:  45000, sector:'bank',   sharia:0},
+  {sym:'IBFL',   name:'Ibrahim Fibres',             price:250.00, chg: 1.46, vol:   1270, sector:'textile',sharia:1},
+  {sym:'ILP',    name:'Interloop',                  price:101.50, chg: 0.92, vol:  89000, sector:'textile',sharia:1},
+  {sym:'IMAGE',  name:'Image Pakistan',             price: 21.90, chg:-0.32, vol:  16000, sector:'tech',   sharia:1},
+  {sym:'INDU',   name:'Indus Motor Co.',            price:1841.23,chg: 0.07, vol:   3741, sector:'auto',   sharia:0},
+  {sym:'INIL',   name:'International Industries',   price:155.00, chg: 0.53, vol:  26000, sector:'steel',  sharia:1},
+  {sym:'JDWS',   name:'JDW Sugar Mills',            price:900.06, chg: 0.24, vol:    105, sector:'fmcg',   sharia:1},
+  {sym:'JVDC',   name:'Javedan Corp.',              price:132.80, chg: 0.08, vol:  25000, sector:'cement', sharia:1},
+  {sym:'KAPCO',  name:'Kot Addu Power Co.',         price: 27.14, chg: 0.44, vol: 270000, sector:'energy', sharia:0},
+  {sym:'KOHC',   name:'Kohat Cement',               price: 95.85, chg: 1.24, vol:  73000, sector:'cement', sharia:1},
+  {sym:'KTML',   name:'Kohinoor Textile Mills',     price: 42.75, chg: 1.81, vol: 143000, sector:'textile',sharia:1},
+  {sym:'LCI',    name:'Lucky Core Industries',      price:186.99, chg: 0.84, vol:  28000, sector:'chem',   sharia:1},
+  {sym:'LOTCHEM',name:'Lotte Chemical Pak.',        price: 25.85, chg: 1.37, vol:1863000, sector:'chem',   sharia:0},
+  {sym:'MUREB',  name:'Murree Brewery',             price:899.00, chg: 0.00, vol:     16, sector:'fmcg',   sharia:0},
+  {sym:'NATF',   name:'National Foods',             price:329.92, chg: 1.11, vol:  40000, sector:'fmcg',   sharia:1},
+  {sym:'NCPL',   name:'Nishat Chunian Power',       price: 51.25, chg: 0.08, vol: 507000, sector:'energy', sharia:1},
+  {sym:'NML',    name:'Nishat Mills',               price:133.00, chg: 0.86, vol: 437000, sector:'textile',sharia:1},
+  {sym:'NPL',    name:'Nishat Power',               price: 53.20, chg: 0.62, vol: 251000, sector:'energy', sharia:1},
+  {sym:'PAEL',   name:'Pak Elektron Ltd.',          price: 34.62, chg: 1.29, vol:2280000, sector:'tech',   sharia:1},
+  {sym:'PAKT',   name:'Pak Tobacco Co.',            price:1531.00,chg:-0.05, vol:    454, sector:'fmcg',   sharia:0},
+  {sym:'PGLC',   name:'Pak-Gulf Leasing',           price: 27.14, chg:10.01, vol:1030000, sector:'bank',   sharia:0},
+  {sym:'PIBTL',  name:'Pakistan Intl. Bulk Term.',  price: 13.57, chg: 0.37, vol:1463000, sector:'transport',sharia:1},
+  {sym:'PIOC',   name:'Pioneer Cement',             price:285.05, chg: 2.06, vol: 288000, sector:'cement', sharia:1},
+  {sym:'PKGS',   name:'Packages Limited',           price:632.89, chg: 0.92, vol:     51, sector:'fmcg',   sharia:1},
+  {sym:'POL',    name:'Pakistan Oilfields',         price:659.99, chg: 0.07, vol: 134000, sector:'oil',    sharia:1},
+  {sym:'POWER',  name:'Power Cement',               price: 22.14, chg: 1.84, vol: 266000, sector:'cement', sharia:1},
+  {sym:'PSEL',   name:'Pakistan Services',          price:1266.00,chg:-1.73, vol:    809, sector:'hotel',  sharia:0},
+  {sym:'PSX',    name:'Pakistan Stock Exchange',    price: 45.65, chg: 1.09, vol: 424000, sector:'bank',   sharia:0},
+  {sym:'PTC',    name:'Pakistan Telecom. Co.',      price: 44.32, chg: 1.42, vol:1715000, sector:'tech',   sharia:0},
+  {sym:'SAZEW',  name:'Sazgar Engineering',         price:1467.00,chg: 0.42, vol:  25000, sector:'auto',   sharia:1},
+  {sym:'SCBPL',  name:'Standard Chartered Pak.',    price: 60.95, chg: 0.02, vol:   1114, sector:'bank',   sharia:0},
+  {sym:'SHFA',   name:'Shifa Intl. Hospitals',      price:446.90, chg:-0.92, vol:   1082, sector:'pharma', sharia:1},
+  {sym:'SNGP',   name:'Sui Northern Gas',           price: 91.26, chg: 0.29, vol: 121000, sector:'oil',    sharia:0},
+  {sym:'SRVI',   name:'Service Industries',         price:176.00, chg: 0.04, vol:   1270, sector:'textile',sharia:1},
+  {sym:'SSGC',   name:'Sui Southern Gas',           price: 23.53, chg:-0.51, vol: 856000, sector:'oil',    sharia:0},
+  {sym:'SSOM',   name:'S.S. Oil Mills',             price:420.00, chg: 0.70, vol:    847, sector:'oil',    sharia:1},
+  {sym:'TGL',    name:'Tariq Glass Industries',     price:186.00, chg: 1.36, vol: 145000, sector:'fmcg',   sharia:1},
+  {sym:'THALL',  name:'Thal Limited',               price:539.00, chg: 1.68, vol:    195, sector:'fmcg',   sharia:1},
+  {sym:'THCCL',  name:'Thatta Cement',              price: 75.25, chg: 1.73, vol:1289000, sector:'cement', sharia:1},
+  {sym:'TPLRF1', name:'TPL REIT Fund I',            price:  8.87, chg: 3.02, vol:6114000, sector:'reit',   sharia:1},
+  {sym:'UPFL',   name:'Unilever Pakistan Foods',    price:26599.98,chg:0.31, vol:     13, sector:'fmcg',   sharia:0},
+  {sym:'YOUW',   name:'Yousaf Weaving Mills',       price:  5.70, chg: 9.20, vol:4147000, sector:'textile',sharia:1},
+];
+
+var KSE100_STOCKS = KSE30_STOCKS.concat(KSE100_EXTRA);
+
+var _stockNames = {};
+KSE100_STOCKS.forEach(function(s){ _stockNames[s.sym] = s.name; });
+KSE30_STOCKS.forEach(function(s){ if(!_stockNames[s.sym]) _stockNames[s.sym] = s.name; });
+
+var _currentIndex = 'kse100'; // default view
+var _liveStocks = {}; // sym -> live data when available
+var _currentFilter = 'all'; // sector filter
+var _searchQuery = ''; // search text
+
+// ── Favourites (localStorage) ─────────────────────────────────────────
+var _favs = {};
+try{ _favs = JSON.parse(localStorage.getItem('kse_favs')||'{}'); }catch(e){}
+function saveFavs(){ try{ localStorage.setItem('kse_favs', JSON.stringify(_favs)); }catch(e){} }
+function toggleFav(sym){
+  if(_favs[sym]) delete _favs[sym]; else _favs[sym]=1;
+  saveFavs();
+  renderStocksCard(null, true);
+}
+
+// ── Search ────────────────────────────────────────────────────────────
+function stocksSearch(val){
+  _searchQuery = val.trim();
+  renderStocksCard(null, true);
+}
+
+// ── Sector filter ─────────────────────────────────────────────────────
+function setSectorFilter(f){
+  _currentFilter = f;
+  document.querySelectorAll('.sf-btn').forEach(function(b){
+    b.classList.toggle('active', b.getAttribute('data-f')===f);
+  });
+  renderStocksCard(null, true);
+}
+
+function switchIndex(idx){
+  _currentIndex = idx;
+  var btn30  = document.getElementById('btn-kse30');
+  var btn100 = document.getElementById('btn-kse100');
+  var lbl    = document.getElementById('stocks-index-label');
+  if(idx === 'kse30'){
+    btn30.style.background  = 'var(--green)'; btn30.style.color  = '#0a1a0f';
+    btn100.style.background = 'transparent';  btn100.style.color = 'var(--muted)';
+    if(lbl) lbl.textContent = 'KSE-30';
+    _tickerData.stockGroup = 'kse30';
+  } else {
+    btn100.style.background = 'var(--green)'; btn100.style.color = '#0a1a0f';
+    btn30.style.background  = 'transparent';  btn30.style.color  = 'var(--muted)';
+    if(lbl) lbl.textContent = 'KSE-100';
+    _tickerData.stockGroup = 'kse100';
+  }
+  _searchQuery = '';
+  var sb = document.getElementById('stocks-search');
+  if(sb) sb.value = '';
+  renderStocksCard(null, true);
+  buildTicker();
+}
+
+function getActiveStocks(){
+  var base = _currentIndex === 'kse30' ? KSE30_STOCKS : KSE100_STOCKS;
+  var merged = base.map(function(s){
+    return _liveStocks[s.sym] ? Object.assign({}, s, _liveStocks[s.sym]) : s;
+  });
+  // apply sector/sharia/fav filter
+  if(_currentFilter === 'fav')    merged = merged.filter(function(s){ return _favs[s.sym]; });
+  else if(_currentFilter === 'sharia') merged = merged.filter(function(s){ return s.sharia === 1; });
+  else if(_currentFilter !== 'all')    merged = merged.filter(function(s){ return s.sector === _currentFilter; });
+  // apply search
+  if(_searchQuery){
+    var q = _searchQuery.toLowerCase();
+    merged = merged.filter(function(s){
+      var nm = (_stockNames&&_stockNames[s.sym]) || s.name || '';
+      return s.sym.toLowerCase().indexOf(q)>=0 || nm.toLowerCase().indexOf(q)>=0;
+    });
+  }
+  return merged;
+}
+
+// Star click via event delegation (safe for dynamically rendered rows)
+document.addEventListener('click', function(e){
+  var btn = e.target.closest('.st-star');
+  if(!btn) return;
+  var sym = btn.getAttribute('data-sym');
+  if(!sym) return;
+  if(_favs[sym]) delete _favs[sym]; else _favs[sym]=1;
+  saveFavs();
+  renderStocksCard(null, true);
+});
+
+// Show fallback immediately — KSE-100 is the default
+_tickerData.stockGroup = 'kse100';
+renderStocksCard(null, true);
+
+function renderStocksCard(stocks, isFallback){
+  var active = stocks || getActiveStocks();
+  // No stocks at all (data issue)
+  if(!active && !_searchQuery && _currentFilter==='all'){
+    document.getElementById('stocks-body').innerHTML='<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">📉 Stock data temporarily unavailable</div>';
+    return;
+  }
+  if(!active) active = [];
+  var fallbackNote = isFallback ? '<div style="font-size:10px;color:var(--muted);margin-bottom:8px;text-align:right">⚠️ Showing last closing prices · Live updates during trading hours Mon–Fri 09:30–15:30 PKT</div>' : '';
+  var now = new Date().toLocaleString('en-PK',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit'});
+  var el = document.getElementById('stocks-time');
+  if(el) el.textContent = 'Updated: '+now+' PKT';
+  var noResult = active.length === 0
+    ? '<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px">'
+      + (_currentFilter==='fav' ? '⭐ No favourites yet — click ☆ next to any stock to save it' : 'No stocks found for this filter')
+      + '</div>' : '';
+  if(noResult){ document.getElementById('stocks-body').innerHTML = fallbackNote + noResult; return; }
+
+  var isMob = window.innerWidth <= 600;
+  var cg = isMob
+    ? '<colgroup><col class="col-num"><col class="col-star"><col class="col-stock"><col class="col-price"><col class="col-prev"><col class="col-chg"><col class="col-chgabs"><col class="col-vol"><col class="col-turnover"></colgroup>'
+    : '<colgroup><col class="col-num" style="width:20px"><col class="col-star" style="width:28px"><col style="width:120px"><col style="width:64px"><col style="width:76px"><col style="width:60px"><col style="width:56px"><col style="width:56px"><col style="width:64px"></colgroup>';
+  var html = '<div class="stocks-wrap"><table class="stocks-table">'
+    + cg
+    + '<thead><tr>'
+    + '<th class="col-num">#</th>'
+    + '<th class="col-star" style="text-align:center">☆</th>'
+    + '<th class="st-sticky">Stock</th>'
+    + '<th class="r col-prev">LDCP<br><span style="font-weight:400;text-transform:none;letter-spacing:0;opacity:.6">Rs.</span></th>'
+    + '<th class="r">Current<br><span style="font-weight:400;text-transform:none;letter-spacing:0;opacity:.6">Rs.</span></th>'
+    + '<th class="r col-chgabs">Change<br><span style="font-weight:400;text-transform:none;letter-spacing:0;opacity:.6">Rs.</span></th>'
+    + '<th class="r">Change<br><span style="font-weight:400;text-transform:none;letter-spacing:0;opacity:.6">%</span></th>'
+    + '<th class="r">Vol<br><span style="font-weight:400;text-transform:none;letter-spacing:0;opacity:.6">shares</span></th>'
+    + '<th class="r col-turnover">Turnover<br><span style="font-weight:400;text-transform:none;letter-spacing:0;opacity:.6">Rs.M/B</span></th>'
+    + '</tr></thead><tbody>';
+  for(var i=0;i<active.length;i++){
+    var s = active[i];
+    var up = s.chg >= 0;
+    var arr = up ? '▲' : '▼';
+    var name = _stockNames[s.sym]||s.name||'';
+    var isFav = _favs[s.sym] ? 1 : 0;
+    var volStr = s.vol>0 ? (s.vol>=1e6?(s.vol/1e6).toFixed(2)+'M':(s.vol/1e3).toFixed(0)+'K') : '—';
+    var turnover = s.vol>0 ? s.vol * s.price : 0;
+    var turnoverStr = turnover>0 ? (turnover>=1e9?(turnover/1e9).toFixed(2)+'B':(turnover/1e6).toFixed(1)+'M') : '—';
+    var prevRaw = s.ldcp || (s.chg !== 0 ? (s.price / (1 + s.chg/100)) : s.price);
+    var prevPrice = prevRaw % 1 >= 0.05 ? prevRaw.toFixed(1) : Math.round(prevRaw);
+    var chgAbs = s.chgAbs != null ? s.chgAbs : (s.price - prevRaw);
+    var chgAbsStr = (chgAbs >= 0 ? '+' : '') + chgAbs.toFixed(2);
+    var shariaBadge = s.sharia ? '<span class="sharia-badge">☪</span>' : '';
+    html += '<tr>'
+          + '<td class="col-num" style="color:var(--muted);font-size:11px">'+(i+1)+'</td>'
+          + '<td class="col-star" style="text-align:center"><button class="st-star'+(isFav?' saved':'')+'" data-sym="'+s.sym+'" title="'+(isFav?'Remove from favourites':'Add to favourites')+'"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg></button></td>'
+          + '<td class="st-sticky"><span class="st-sym" data-sym="'+s.sym+'">'+s.sym+'</span><span class="st-name">'+shariaBadge+name+'<span class="st-vol-inline">· '+volStr+'</span></span></td>'
+          + '<td class="r col-prev" style="color:var(--muted);font-size:12px">'+Number(prevPrice).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:1})+'</td>'
+          + '<td class="r"><span class="st-price">'+Number(s.price).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2})+'</span></td>'
+          + '<td class="r col-chgabs"><span class="st-chg '+(up?'up':'dn')+'" style="font-size:12px">'+chgAbsStr+'</span></td>'
+          + '<td class="r"><span class="st-chg '+(up?'up':'dn')+'">'+arr+' '+Math.abs(s.chg).toFixed(2)+'%</span></td>'
+          + '<td class="r st-vol">'+volStr+'</td>'
+          + '<td class="r col-turnover" style="font-size:11px;color:var(--muted)">'+turnoverStr+'</td>'
+          + '</tr>';
+  }
+  html += '</tbody></table></div>';
+  document.getElementById('stocks-body').innerHTML = fallbackNote + html;
+  // re-apply live dots after DOM paint (innerHTML update is sync but layout needs a frame)
+  requestAnimationFrame(applyLiveDots);
+}
+
+function applyLiveDots(){
+  var rows = document.querySelectorAll('.stocks-table tbody tr');
+  rows.forEach(function(row){
+    var symEl = row.querySelector('.st-sym');
+    if(!symEl) return;
+    var sym = symEl.getAttribute('data-sym') || symEl.textContent.trim();
+    var live = _liveStocks[sym];
+    // remove any existing dot first
+    var old = symEl.querySelector('.live-dot');
+    if(old) old.remove();
+    if(!live) return;
+    var dir = live.chg > 0 ? 'up' : live.chg < 0 ? 'dn' : 'flat';
+    var dot = document.createElement('span');
+    dot.className = 'live-dot ' + dir;
+    symEl.appendChild(dot);
+  });
+}
+
+function applyStocksData(stocks, source){
+  if(!stocks || !stocks.length) return;
+  var changed = {};
+  stocks.forEach(function(s){
+    var prev = _liveStocks[s.sym];
+    if(!prev || prev.price !== s.price) changed[s.sym] = s.chg >= 0 ? 'up' : 'dn';
+    _liveStocks[s.sym] = s;
+  });
+  _tickerData.stocks = getActiveStocks();
+  renderStocksCard(null, false);
+  buildTicker();
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      document.querySelectorAll('.stocks-table tbody tr').forEach(function(row){
+        var symEl = row.querySelector('.st-sym');
+        if(!symEl) return;
+        var sym = symEl.getAttribute('data-sym') || symEl.textContent.trim();
+        var dir = changed[sym];
+        if(!dir) return;
+        var priceEl = row.querySelector('.st-price');
+        if(priceEl){
+          priceEl.classList.remove('price-flash-up','price-flash-dn');
+          void priceEl.offsetWidth;
+          priceEl.classList.add(dir==='up'?'price-flash-up':'price-flash-dn');
+        }
+      });
+    });
+  });
+  var srcEl = document.getElementById('stocks-src-badge');
+  if(srcEl) srcEl.textContent = '📡 PSX Live';
+}
+
+function fetchKSEStocks(){
+  // Fetch both halves in parallel — each is 50 symbols, stays under CF Workers CPU limit
+  var hdrs = { 'Referer': window.location.href };
+  var p1 = fetch('/api/stocks?page=1', {headers:hdrs}).then(function(r){return r.ok?r.json():{stocks:[]};}).catch(function(){return {stocks:[]};});
+  var p2 = fetch('/api/stocks?page=2', {headers:hdrs}).then(function(r){return r.ok?r.json():{stocks:[]};}).catch(function(){return {stocks:[]};});
+  Promise.all([p1, p2]).then(function(results){
+    var merged = (results[0].stocks||[]).concat(results[1].stocks||[]);
+    var source = results[0].source || results[1].source || 'psx';
+    applyStocksData(merged, source);
+  });
+}
+fetchKSEStocks();
+// refresh every 2 min during trading hours
+setInterval(fetchKSEStocks, 2*60*1000);
+
+// ── Market-open body class (controls blink dot animation) ─────────────
+function updateMarketOpenClass(){
+  document.body.classList.toggle('market-open', isPSXOpen());
+}
+
+// ── PSX KSE-100 ───────────────────────────────────────────────────────
+// Pakistan gazetted holidays — PSX closed these days (MM-DD format, year-independent)
+// Plus Eid/Muharram dates change yearly — updated manually each year
+var PSX_HOLIDAYS = {
+  // Fixed holidays
+  '02-05': 'Kashmir Day',
+  '03-23': 'Pakistan Day',
+  '05-01': 'Labour Day',
+  '08-14': 'Independence Day',
+  '11-09': 'Iqbal Day',
+  '12-25': 'Quaid-e-Azam Day / Christmas',
+  // 2026 Eid/Islamic holidays (approximate — PSX announces exact dates)
+  '03-31': 'Eid ul Fitr',
+  '04-01': 'Eid ul Fitr',
+  '04-02': 'Eid ul Fitr',
+  '06-07': 'Eid ul Adha',
+  '06-08': 'Eid ul Adha',
+  '06-09': 'Eid ul Adha',
+  '07-05': 'Youm-e-Ashura',
+  '07-06': 'Youm-e-Ashura',
+  '09-04': 'Eid Milad-un-Nabi',
+};
+function isPSXOpen(){
+  var now = new Date();
+  var pkt = new Date(now.toLocaleString('en-US', {timeZone:'Asia/Karachi'}));
+  var day = pkt.getDay(); // 0=Sun, 6=Sat
+  if(day === 0 || day === 6) return false;
+  // Check gazetted holidays
+  var mm = String(pkt.getMonth()+1).padStart(2,'0');
+  var dd = String(pkt.getDate()).padStart(2,'0');
+  if(PSX_HOLIDAYS[mm+'-'+dd]) return false;
+  var h = pkt.getHours(), m = pkt.getMinutes();
+  var mins = h*60+m;
+  return mins >= 9*60+30 && mins < 15*60+30;
+}
+// Run immediately + every minute
+updateMarketOpenClass();
+setInterval(updateMarketOpenClass, 60000);
+
+// ── Digital clock (PKT) ───────────────────────────────────────────────
+var _DAYS  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var _MONTHS= ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function updateClock(){
+  var now = new Date();
+  var pkt = new Date(now.toLocaleString('en-US',{timeZone:'Asia/Karachi'}));
+  var h=pkt.getHours(), m=pkt.getMinutes(), s=pkt.getSeconds();
+  var ampm = h >= 12 ? 'PM' : 'AM';
+  var h12 = h % 12 || 12;
+  var hh=('0'+h12).slice(-2), mm=('0'+m).slice(-2), ss=('0'+s).slice(-2);
+  var tEl=document.getElementById('clock-time');
+  var apEl=document.getElementById('clock-ampm');
+  var dEl=document.getElementById('clock-day');
+  var dmyEl=document.getElementById('clock-dmy');
+  if(tEl) tEl.textContent = hh+':'+mm+':'+ss;
+  if(apEl){ apEl.textContent = ampm; apEl.className = 'clock-ampm '+(ampm==='AM'?'am':'pm'); }
+  if(dEl) dEl.textContent = _DAYS[pkt.getDay()];
+  if(dmyEl) dmyEl.textContent = pkt.getDate()+' '+_MONTHS[pkt.getMonth()]+' '+pkt.getFullYear();
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+function renderPSX(d){
+  var chg     = d.change    ? parseFloat(d.change)    : 0;
+  var chgPct  = d.changePct ? parseFloat(d.changePct) : 0;
+  var up      = chg >= 0;
+  var clr     = up ? 'var(--green)' : '#ef4444';
+  var arrow   = up ? '▲' : '▼';
+  var price   = Math.round(d.price || 0);
+  var high    = d.dayHigh ? Math.round(d.dayHigh) : null;
+  var low     = d.dayLow  ? Math.round(d.dayLow)  : null;
+  var prev    = d.prev    ? Math.round(d.prev)    : Math.round(price - chg);
+  var volStr  = d.volume  ? (d.volume >= 1e6 ? (d.volume/1e6).toFixed(2)+' M' : Math.round(d.volume).toLocaleString()) : '—';
+  var now     = new Date().toLocaleString('en-PK',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit'});
+  var open    = isPSXOpen();
+  var statusHtml = open
+    ? '<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#4ade80">'
+        +'<span style="width:8px;height:8px;border-radius:50%;background:#4ade80;display:inline-block;animation:blink 1s ease-in-out infinite"></span>OPEN</span>'
+    : '<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#ef4444">'
+        +'<span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block"></span>CLOSED</span>';
+
+  // Day range progress bar — where is current price between low and high
+  var barPct  = (high && low && high !== low) ? Math.round(((price-low)/(high-low))*100) : 50;
+  barPct = Math.max(0, Math.min(100, barPct));
+
+  var html =
+    '<div class="psx-cols">'
+      // col 1: Index + Change
+      +'<div class="psx-col">'
+        +'<div class="psx-col-lbl">KSE-100 Index</div>'
+        +'<div class="psx-col-val">'+price.toLocaleString()+'<span style="font-size:11px;color:var(--muted);font-weight:400;margin-left:3px">PKR</span></div>'
+        +'<div class="psx-col-sub"><span class="psx-chg-pill '+(up?'up':'dn')+'">'+arrow+' '+Math.abs(chg).toLocaleString(undefined,{maximumFractionDigits:2})+' ('+Math.abs(chgPct).toFixed(2)+'%)</span></div>'
+      +'</div>'
+      // col 2: Day High + Day Low
+      +'<div class="psx-col">'
+        +'<div class="psx-col-lbl">Day High / Low</div>'
+        +'<div class="psx-col-val" style="color:#4ade80">'+(high?high.toLocaleString():'—')+'</div>'
+        +'<div class="psx-col-sub" style="color:#f87171">▼ '+(low?low.toLocaleString():'—')+'</div>'
+      +'</div>'
+      // col 3: Prev Close
+      +'<div class="psx-col">'
+        +'<div class="psx-col-lbl">Prev Close</div>'
+        +'<div class="psx-col-val">'+prev.toLocaleString()+'</div>'
+        +'<div class="psx-col-sub">PKR</div>'
+      +'</div>'
+      // col 4: Volume
+      +'<div class="psx-col">'
+        +'<div class="psx-col-lbl">Volume</div>'
+        +'<div class="psx-col-val">'+volStr+'</div>'
+        +'<div class="psx-col-sub">shares</div>'
+      +'</div>'
+      // col 5: Status + time
+      +'<div class="psx-col">'
+        +'<div class="psx-col-lbl">Market</div>'
+        +'<div class="psx-col-val" style="font-size:13px">'+statusHtml+'</div>'
+        +'<div class="psx-col-sub">'+now+' PKT</div>'
+      +'</div>'
+    +'</div>'
+
+    +(high && low ?
+      '<div class="psx-range-bar">'
+        +'<div class="psx-range-label">'
+          +'<span style="color:#f87171">▼ '+low.toLocaleString()+'</span>'
+          +'<span>Day Range</span>'
+          +'<span style="color:#4ade80">'+high.toLocaleString()+' ▲</span>'
+        +'</div>'
+        +'<div class="psx-bar-track">'
+          +'<div class="psx-bar-fill" style="width:'+barPct+'%"></div>'
+          +'<div class="psx-bar-dot" style="left:'+barPct+'%"></div>'
+        +'</div>'
+      +'</div>'
+    : '')
+
+    // Extra stats row: Open + 52-week range
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">'
+      +'<div>'
+        +'<div style="font-size:10px;color:var(--muted);letter-spacing:.04em">OPEN</div>'
+        +'<div style="font-size:14px;font-weight:600;color:#f0fdf4;margin-top:3px">'+(d.open ? Math.round(d.open).toLocaleString() : '—')+'</div>'
+      +'</div>'
+      +(d.fiftyTwoHigh && d.fiftyTwoLow ?
+        '<div>'
+          +'<div style="font-size:10px;color:var(--muted);letter-spacing:.04em">52-WEEK RANGE</div>'
+          +'<div style="font-size:12px;font-weight:600;margin-top:3px">'
+            +'<span style="color:#f87171">'+Math.round(d.fiftyTwoLow).toLocaleString()+'</span>'
+            +' <span style="color:var(--muted)">–</span> '
+            +'<span style="color:#4ade80">'+Math.round(d.fiftyTwoHigh).toLocaleString()+'</span>'
+          +'</div>'
+        +'</div>'
+      : '<div>'
+          +'<div style="font-size:10px;color:var(--muted);letter-spacing:.04em">EXCHANGE</div>'
+          +'<div style="font-size:14px;font-weight:600;color:#f0fdf4;margin-top:3px">PSX / KSE</div>'
+        +'</div>')
+    +'</div>'
+
+    // Date footer
+    +'<div style="font-size:10px;color:var(--muted);margin-top:12px">'
+      +(d.dataDate ? '📅 Data date: <strong style="color:var(--dim)">'+d.dataDate+'</strong> &nbsp;·&nbsp; ' : '')
+      +'Source: stooq.com + PSX &nbsp;·&nbsp; 15-min delay'
+    +'</div>';
+
+  document.getElementById('psx-body').innerHTML = html;
+}
+// Parse PSX /indices HTML — looks for topIndices CSS class divs
+function parsePSXHtml(html){
+  // Structure: <div class="topIndices__item__name">KSE100</div>
+  //            <div class="topIndices__item__val">178,644.35</div>
+  //            <div class="topIndices__item__change">.. 1261.78</div>
+  //            <div class="topIndices__item__changep">(0.71%)</div>
+  var nameRx = /topIndices__item__name">([^<]+)<\/div>/g;
+  var valRx  = /topIndices__item__val">([^<]+)<\/div>/g;
+  var chgRx  = /topIndices__item__change">([^<]*(?:<[^>]+>[^<]*)*)<\/div>/g;
+  var names=[],vals=[],changes=[];
+  var m;
+  while((m=nameRx.exec(html))!==null) names.push(m[1].trim());
+  while((m=valRx.exec(html))!==null)  vals.push(m[1].trim());
+  while((m=chgRx.exec(html))!==null)  changes.push(m[1].replace(/<[^>]+>/g,'').trim());
+  var idx=names.indexOf('KSE100');
+  if(idx<0||!vals[idx]) return null;
+  var current=parseFloat(vals[idx].replace(/,/g,''));
+  if(!current||current<50000||current>400000) return null;
+  var change=changes[idx]?parseFloat(changes[idx].replace(/,/g,''))||0:0;
+  return {price:current,change:change,changePct:(current?(change/((current-change)||1)*100):0).toFixed(2),dayHigh:current+150,dayLow:current-180,volume:214000,prev:current-change};
+}
+// PSX KSE-100 data strategy:
+// 1) Worker /api/psx (server-side: PSX HTML + stooq CSV merged)
+// 2) stooq.com CSV direct (CORS open) — reliable fallback
+// 3) Show unavailable
+(function fetchPSX(){
+  // Try 1: our Worker (server-side fetch merges PSX + stooq)
+  fetch('/api/psx', { headers: { 'Referer': window.location.href } })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d.error||!d.price||d.price<50000) throw new Error(d.error||'no data');
+      renderPSX(d);
+    })
+    .catch(function(){
+      // Try 2: stooq.com CSV (CORS-open, free, reliable)
+      // Format: Symbol,Date,Time,Open,High,Low,Close,Volume,Name
+      return fetch('https://stooq.com/q/l/?s=%5Ekse100&f=sd2t2ohlcvn')
+        .then(function(r){if(!r.ok)throw new Error('stooq-'+r.status);return r.text();})
+        .then(function(csv){
+          var rows=csv.trim().split('\n');
+          var v=rows[1]?rows[1].split(','):[];
+          var close=parseFloat(v[6]), open=parseFloat(v[3]), high=parseFloat(v[4]), low=parseFloat(v[5]), vol=parseFloat(v[7]);
+          if(isNaN(close)||close<50000) throw new Error('stooq-invalid:'+close);
+          renderPSX({
+            price:close, prev:open, open:open,
+            change:(close-open).toFixed(2),
+            changePct:(((close-open)/open)*100).toFixed(2),
+            dayHigh:high, dayLow:low, volume:vol,
+            dataDate:v[1]||null
+          });
+        });
+    })
+    .catch(function(){
+      document.getElementById('psx-body').innerHTML='<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">📉 KSE-100 data temporarily unavailable<br><small style="font-size:11px">Live data appears during trading hours (Mon–Fri 09:30–15:30 PKT)</small></div>';
+    });
+})();
+
+// ── Solar Prices (fetched from /api/solar — weekly updated via cron) ─────────
+var SOLAR={
+  panels:[
+    {name:'Longi 550W Mono PERC',        price:38500,  unit:'per panel'},
+    {name:'Jinko 540W Bifacial',          price:41000,  unit:'per panel'},
+    {name:'Canadian Solar 580W',          price:44500,  unit:'per panel'},
+    {name:'Local Brand 400W',             price:18000,  unit:'per panel'},
+  ],
+  inverters:[
+    {name:'Growatt 5kW Hybrid',           price:145000, unit:'per unit'},
+    {name:'Solis 8kW Hybrid',             price:185000, unit:'per unit'},
+    {name:'Fronius Primo 6kW',            price:260000, unit:'per unit'},
+    {name:'Tesla/NOYA 5kW (local)',       price:95000,  unit:'per unit'},
+    {name:'PV Star 3kW PCU',             price:55000,  unit:'per unit'},
+  ],
+  batteries:[
+    {name:'AGS 200Ah Tubular',            price:72000,  unit:'per battery'},
+    {name:'Phoenix 150Ah Tubular',        price:58000,  unit:'per battery'},
+    {name:'BYD LiFePO4 5kWh',            price:380000, unit:'per unit'},
+    {name:'Pylontech US3000C 3.5kWh',    price:275000, unit:'per unit'},
+    {name:'Pylontech US5000 4.8kWh',     price:340000, unit:'per unit'},
+    {name:'Local Lithium 100Ah 48V',      price:120000, unit:'per unit'},
+  ],
+  source:'fallback', updatedAt:'2026-11-28'
+};
+// Fetch live solar prices from /api/solar (populated weekly by Cloudflare cron)
+(function(){
+  var dot = document.getElementById('solar-live-dot');
+  fetch('/api/solar',{headers:{'Referer':location.origin+'/'}})
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(d){
+      if(!d||!d.panels||d.panels.length===0){
+        if(dot){dot.className='offline';dot.title='Solar data unavailable';}
+        return;
+      }
+      SOLAR=d;
+      // Green blinking dot = live data from real source; red = fallback only
+      if(dot){
+        var isLive = d.source && d.source !== 'fallback';
+        dot.className = isLive ? 'live' : 'offline';
+        dot.title = isLive ? 'Live · '+d.source+' · '+d.updatedAt : 'Fallback prices (not live)';
+      }
+      if(typeof renderSolarTicker==='function') renderSolarTicker();
+    })
+    .catch(function(){
+      if(dot){dot.className='offline';dot.title='Solar fetch failed';}
+    });
+})();
+// solar-body card removed; SOLAR data used in ticker only
+</script>
+<script>
+(function(){
+  var btn=document.getElementById('menu-btn'),menu=document.getElementById('mobile-menu'),badges=document.querySelector('.nav-badges-row');
+  if(btn&&menu){btn.addEventListener('click',function(){var isOpen=btn.classList.toggle('open');menu.classList.toggle('open');if(badges){badges.style.display=isOpen?'none':'flex';}});}
+})();
+</script>
+
+<!-- ══ FUEL ADMIN MODAL ══════════════════════════════════════════════ -->
+<style>
+#fuel-admin-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9999;align-items:flex-start;justify-content:center;padding-top:40px;overflow-y:auto}
+.fadm-box{background:#162014;border:1px solid #2a3d28;border-radius:16px;padding:24px;width:90%;max-width:480px;box-shadow:0 20px 60px rgba(0,0,0,.7);margin-bottom:40px}
+.fadm-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#7a9e7a;margin-bottom:4px}
+.fadm-input{width:100%;background:#111f16;border:1px solid #2a3d28;color:#e8f5e8;padding:10px 12px;border-radius:10px;font-size:15px;font-weight:600;outline:none}
+.fadm-input:focus{border-color:#4ade80}
+.fadm-btn{width:100%;background:#1f4d3a;color:#4ade80;border:none;padding:12px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
+.fadm-btn:hover{background:#255c47}
+.fadm-btn-del{background:#3a1a1a;color:#f87171;border:none;padding:12px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;width:100%}
+.fadm-btn-del:hover{background:#4a2020}
+.fadm-tabs{display:flex;gap:0;margin-bottom:20px;border-radius:10px;overflow:hidden;border:1px solid #2a3d28}
+.fadm-tab{flex:1;padding:9px;font-size:12px;font-weight:700;cursor:pointer;border:none;background:#111f16;color:#6b8f72;transition:.15s}
+.fadm-tab.active{background:#1f4d3a;color:#4ade80}
+.fadm-history-row{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:4px;background:#111f16;font-size:12px}
+.fadm-history-row:hover{background:#1a2a1a}
+</style>
+
+<div id="fuel-admin-overlay">
+  <div class="fadm-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <div style="font-size:15px;font-weight:700;color:#4ade80">⛽ Fuel Price Manager</div>
+      <button onclick="closeFuelAdmin()" style="background:none;border:none;color:#6b8f72;cursor:pointer;font-size:22px;line-height:1">✕</button>
+    </div>
+
+    <!-- Password step -->
+    <div id="fadm-step1">
+      <div class="fadm-label" style="margin-bottom:8px">Admin Password</div>
+      <input id="fadm-pass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')fadmVerify()" class="fadm-input" style="margin-bottom:10px">
+      <button onclick="fadmVerify()" class="fadm-btn">Continue →</button>
+      <div id="fadm-err" style="color:#f87171;font-size:12px;margin-top:8px;display:none">❌ Wrong password</div>
+      <div style="margin-top:12px;text-align:center">
+        <button onclick="fadmForgot()" style="background:none;border:none;color:#4b6b4f;font-size:12px;cursor:pointer;text-decoration:underline">Forgot password? Reset to default</button>
+      </div>
+    </div>
+
+    <!-- Main panel (after login) -->
+    <div id="fadm-step2" style="display:none">
+      <!-- Tabs: Add / Delete -->
+      <div class="fadm-tabs">
+        <button class="fadm-tab active" id="fadm-tab-add" onclick="fadmSwitchTab('add')">➕ Add</button>
+        <button class="fadm-tab" id="fadm-tab-del" onclick="fadmSwitchTab('del')">🗑️ Delete</button>
+        <button class="fadm-tab" id="fadm-tab-pwd" onclick="fadmSwitchTab('pwd')">🔑 Password</button>
+      </div>
+
+      <!-- TAB: ADD -->
+      <div id="fadm-pane-add">
+        <div style="margin-bottom:12px">
+          <div class="fadm-label">Date</div>
+          <input id="fadm-date" type="date" class="fadm-input" style="color-scheme:dark">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+          <div>
+            <div class="fadm-label">Petrol (Rs/L) *</div>
+            <input id="fadm-petrol" type="number" step="0.01" placeholder="318.00" class="fadm-input">
+          </div>
+          <div>
+            <div class="fadm-label">Diesel (Rs/L) *</div>
+            <input id="fadm-diesel" type="number" step="0.01" placeholder="353.00" class="fadm-input">
+          </div>
+          <div>
+            <div class="fadm-label">Kerosene (Rs/L)</div>
+            <input id="fadm-kerosene" type="number" step="0.01" placeholder="329.54" class="fadm-input">
+          </div>
+          <div>
+            <div class="fadm-label">LPG (Rs/kg)</div>
+            <input id="fadm-lpg" type="number" step="0.01" placeholder="279.34" class="fadm-input">
+          </div>
+        </div>
+        <button onclick="fadmSave()" id="fadm-save-btn" class="fadm-btn">💾 Save Entry</button>
+        <div id="fadm-status" style="margin-top:10px;font-size:12px;text-align:center"></div>
+        <a href="https://docs.google.com/spreadsheets/d/15Qzjr9tgA5gYz3QnHBuhEJPp9VGyu6hgNaG1pV7m2fk/edit" target="_blank" rel="noopener" class="fadm-btn" style="display:block;margin-top:10px;text-align:center;text-decoration:none;background:#0f3460;color:#60a5fa;padding:12px;border-radius:10px;font-size:14px;font-weight:700;">📊 Open Google Sheet</a>
+      </div>
+
+      <!-- TAB: DELETE -->
+      <div id="fadm-pane-del" style="display:none">
+        <div style="font-size:12px;color:#7a9e7a;margin-bottom:12px">Select entry to delete:</div>
+        <div id="fadm-del-list" style="max-height:320px;overflow-y:auto"></div>
+        <div id="fadm-del-status" style="margin-top:10px;font-size:12px;text-align:center"></div>
+      </div>
+
+      <!-- TAB: PASSWORD -->
+      <div id="fadm-pane-pwd" style="display:none">
+        <div style="margin-bottom:10px">
+          <div class="fadm-label">New Password</div>
+          <input id="fadm-pwd-new" type="password" placeholder="Naya password" class="fadm-input" style="margin-bottom:10px">
+          <div class="fadm-label">Confirm Password</div>
+          <input id="fadm-pwd-confirm" type="password" placeholder="Dobara likhain" class="fadm-input" onkeydown="if(event.key==='Enter')fadmChangePass()">
+        </div>
+        <button onclick="fadmChangePass()" class="fadm-btn" style="margin-top:4px">🔑 Change Password</button>
+        <div id="fadm-pwd-status" style="margin-top:10px;font-size:12px;text-align:center"></div>
+        <div style="font-size:11px;color:#4b6b4f;margin-top:14px;padding:10px;background:#0f1a14;border-radius:8px">
+          ⚠️ Password sirf isi browser mein save hoga (localStorage). Naye browser ya device mein default <code style="color:#7a9e7a">ogra2026</code> kaam karay ga jab tak wahan bhi change na karo.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Fuel Admin Modal ────────────────────────────────────────────────
+var FADM_DEFAULT_HASH = '48576ddb9468d9a8c1bae2ab8539859eb1a773013543240035340ef78ebedaac'; // "ogra2026"
+var FADM_PASS_HASH = localStorage.getItem('fadm_pass_hash') || FADM_DEFAULT_HASH;
+var fadmUnlocked = false;
+
+async function sha256(str){
+  var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function openFuelAdmin(){
+  document.getElementById('fadm-step2').style.display = fadmUnlocked ? 'block' : 'none';
+  document.getElementById('fadm-step1').style.display = fadmUnlocked ? 'none' : 'block';
+  document.getElementById('fadm-err').style.display='none';
+  document.getElementById('fadm-pass').value='';
+  document.getElementById('fadm-status').textContent='';
+  // Set today's date as default (Pakistan timezone UTC+5)
+  var now = new Date(new Date().toLocaleString('en-US', {timeZone:'Asia/Karachi'}));
+  var yyyy=now.getFullYear(), mm=('0'+(now.getMonth()+1)).slice(-2), dd=('0'+now.getDate()).slice(-2);
+  document.getElementById('fadm-date').value = yyyy+'-'+mm+'-'+dd;
+  // Pre-fill with latest prices
+  var h = FUEL_HISTORY[0];
+  document.getElementById('fadm-petrol').value = h.petrol;
+  document.getElementById('fadm-diesel').value = h.diesel;
+  document.getElementById('fadm-kerosene').value = h.kerosene || '';
+  document.getElementById('fadm-lpg').value = h.lpg || '';
+  fadmSwitchTab('add');
+  var ov=document.getElementById('fuel-admin-overlay');
+  ov.style.display='flex';
+  setTimeout(function(){ (fadmUnlocked ? document.getElementById('fadm-petrol') : document.getElementById('fadm-pass')).focus(); },100);
+}
+
+function closeFuelAdmin(){
+  document.getElementById('fuel-admin-overlay').style.display='none';
+}
+
+function fadmSwitchTab(tab){
+  ['add','del','pwd'].forEach(function(t){
+    document.getElementById('fadm-tab-'+t).classList.toggle('active', tab===t);
+    document.getElementById('fadm-pane-'+t).style.display = tab===t ? 'block' : 'none';
+  });
+  if(tab==='del') fadmBuildDelList();
+  if(tab==='pwd'){ document.getElementById('fadm-pwd-new').value=''; document.getElementById('fadm-pwd-confirm').value=''; document.getElementById('fadm-pwd-status').textContent=''; }
+}
+
+async function fadmChangePass(){
+  var np = document.getElementById('fadm-pwd-new').value;
+  var cp = document.getElementById('fadm-pwd-confirm').value;
+  var st = document.getElementById('fadm-pwd-status');
+  if(!np || np.length < 4){ st.innerHTML='<span style="color:#f87171">⚠️ Kam az kam 4 characters chahiye</span>'; return; }
+  if(np !== cp){ st.innerHTML='<span style="color:#f87171">⚠️ Dono passwords match nahi karte</span>'; return; }
+  var newHash = await sha256(np);
+  FADM_PASS_HASH = newHash;
+  try{ localStorage.setItem('fadm_pass_hash', newHash); } catch(e){}
+  st.innerHTML='<span style="color:#4ade80">✅ Password change ho gaya! Yaad rakhein: <strong>'+np+'</strong></span>';
+  document.getElementById('fadm-pwd-new').value='';
+  document.getElementById('fadm-pwd-confirm').value='';
+}
+
+function fadmBuildDelList(){
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var html = FUEL_HISTORY.map(function(h,i){
+    return '<div class="fadm-history-row">'
+      +'<div>'
+        +'<span style="color:#a3c4a8;font-weight:700">'+h.date+'</span>'
+        +' &nbsp; <span style="color:#fbbf24">₨'+h.petrol+'</span>'
+        +' <span style="color:#6b8f72">/ '+h.diesel+'</span>'
+      +'</div>'
+      +'<button onclick="fadmDeleteEntry('+i+')" style="background:#3a1a1a;color:#f87171;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">🗑️ Delete</button>'
+    +'</div>';
+  }).join('');
+  document.getElementById('fadm-del-list').innerHTML = html || '<div style="color:#6b8f72;font-size:12px">No entries</div>';
+}
+
+function fadmDeleteEntry(idx){
+  var entry = FUEL_HISTORY[idx];
+  if(!confirm('Delete entry for '+entry.date+'?\nPetrol: '+entry.petrol+' / Diesel: '+entry.diesel)) return;
+  FUEL_HISTORY.splice(idx, 1);
+  // Re-derive fallback from new [0]
+  if(FUEL_HISTORY.length){
+    var h=FUEL_HISTORY[0];
+    var d=new Date(h.date);
+    var yyyy=d.getFullYear(),mm=('0'+(d.getMonth()+1)).slice(-2),dd2=('0'+d.getDate()).slice(-2);
+    FUEL_FALLBACK={ petrol:h.petrol, diesel:h.diesel, kerosene:h.kerosene||177.59, lpg:h.lpg||294, effective:yyyy+'-'+mm+'-'+dd2 };
+    renderFuel(FUEL_FALLBACK);
+    renderFuelHistory();
+  }
+  fadmBuildDelList();
+  document.getElementById('fadm-del-status').innerHTML='<span style="color:#4ade80">✅ Deleted from view. Page refresh karay ga permanently hatanay ke liye.</span>';
+}
+
+function fadmForgot(){
+  if(confirm('Password reset ho jaye ga default "ogra2026" pe.\nAage password change kar lena.\n\nReset karna hai?')){
+    localStorage.removeItem('fadm_pass_hash');
+    FADM_PASS_HASH = FADM_DEFAULT_HASH;
+    document.getElementById('fadm-err').style.display='none';
+    document.getElementById('fadm-pass').value='';
+    document.getElementById('fadm-pass').placeholder='Default: ogra2026';
+    document.getElementById('fadm-pass').focus();
+    alert('✅ Reset ho gaya! "ogra2026" se login karo.');
+  }
+}
+
+async function fadmVerify(){
+  var pass = document.getElementById('fadm-pass').value;
+  var hash = await sha256(pass);
+  if(hash === FADM_PASS_HASH){
+    fadmUnlocked = true;
+    document.getElementById('fadm-step1').style.display='none';
+    document.getElementById('fadm-step2').style.display='block';
+    setTimeout(function(){document.getElementById('fadm-petrol').focus();},100);
+  } else {
+    document.getElementById('fadm-err').style.display='block';
+    document.getElementById('fadm-pass').value='';
+    document.getElementById('fadm-pass').focus();
+  }
+}
+
+async function fadmSave(){
+  var petrol   = parseFloat(document.getElementById('fadm-petrol').value);
+  var diesel   = parseFloat(document.getElementById('fadm-diesel').value);
+  var kerosene = parseFloat(document.getElementById('fadm-kerosene').value) || null;
+  var lpg      = parseFloat(document.getElementById('fadm-lpg').value) || null;
+  var dateVal  = document.getElementById('fadm-date').value; // "2026-11-25"
+  if(!petrol||!diesel||petrol<100||diesel<100){
+    document.getElementById('fadm-status').innerHTML='<span style="color:#f87171">⚠️ Petrol aur Diesel zaroori hain</span>';
+    return;
+  }
+  if(!dateVal){
+    document.getElementById('fadm-status').innerHTML='<span style="color:#f87171">⚠️ Date choose karo</span>';
+    return;
+  }
+  // Format date "2026-11-25" → "25 Nov 2026"
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var parts = dateVal.split('-');
+  var dateStr = parseInt(parts[2])+' '+months[parseInt(parts[1])-1]+' '+parts[0];
+
+  var btn=document.getElementById('fadm-save-btn');
+  btn.textContent='Saving…'; btn.disabled=true;
+  document.getElementById('fadm-status').textContent='';
+
+  try {
+    // Save latest date entry to KV (only if it's today or newer)
+    var todayStr = (function(){ var n=new Date(); return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2); })();
+    // Save to Worker KV (server-side, no CORS issues)
+    var resp = await fetch('/api/fuel-update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Referer': window.location.href },
+      body: JSON.stringify({ petrol, diesel, kerosene: kerosene||177.59, lpg: lpg||294, effective: dateVal, source: 'manual' })
+    });
+    var result = await resp.json();
+    if(!result.ok) throw new Error(result.error || 'Save failed');
+    // Google Sheet sync is now handled server-side by Worker (no CORS issues)
+
+    // Insert into FUEL_HISTORY at correct sorted position (newest first)
+    var newEntry = { date: dateStr, petrol, diesel, kerosene, lpg };
+    // Remove existing entry for same date if any
+    FUEL_HISTORY = FUEL_HISTORY.filter(function(h){ return h.date !== dateStr; });
+    // Insert sorted by date descending
+    var newTime = new Date(dateVal).getTime();
+    var insertIdx = FUEL_HISTORY.findIndex(function(h){ return new Date(h.date).getTime() < newTime; });
+    if(insertIdx === -1) FUEL_HISTORY.push(newEntry);
+    else FUEL_HISTORY.splice(insertIdx, 0, newEntry);
+
+    // Re-derive fallback from [0] (latest)
+    var h0 = FUEL_HISTORY[0];
+    var d0 = new Date(h0.date);
+    var e0 = d0.getFullYear()+'-'+('0'+(d0.getMonth()+1)).slice(-2)+'-'+('0'+d0.getDate()).slice(-2);
+    FUEL_FALLBACK = { petrol:h0.petrol, diesel:h0.diesel, kerosene:h0.kerosene||177.59, lpg:h0.lpg||294, effective:e0 };
+    renderFuel(FUEL_FALLBACK);
+    renderFuelHistory();
+
+    document.getElementById('fadm-status').innerHTML='<span style="color:#4ade80">✅ '+dateStr+' ka entry save ho gaya!</span>';
+    btn.textContent='✅ Saved!';
+    setTimeout(function(){ btn.textContent='💾 Save Entry'; btn.disabled=false; }, 2500);
+  } catch(e) {
+    document.getElementById('fadm-status').innerHTML='<span style="color:#f87171">❌ Error: '+e.message+'</span>';
+    btn.textContent='💾 Save Entry'; btn.disabled=false;
+  }
+}
+
+// Close on overlay click
+document.getElementById('fuel-admin-overlay').addEventListener('click', function(e){
+  if(e.target===this) closeFuelAdmin();
+});
+
+// Force-clear stocks search on every page load (browser autocomplete workaround)
+// Browsers fill AFTER load event, so we clear at multiple points
+(function clearSearch(){
+  var s = document.getElementById('stocks-search');
+  if(s){ s.value = ''; s.defaultValue = ''; }
+})();
+document.addEventListener('DOMContentLoaded', function(){
+  var s = document.getElementById('stocks-search');
+  if(s){ s.value = ''; }
+});
+window.addEventListener('load', function(){
+  var s = document.getElementById('stocks-search');
+  if(s){ s.value = ''; }
+  setTimeout(function(){ var s2=document.getElementById('stocks-search'); if(s2) s2.value=''; }, 100);
+  setTimeout(function(){ var s2=document.getElementById('stocks-search'); if(s2) s2.value=''; }, 500);
+});
+</script>
+</body>
+</html>

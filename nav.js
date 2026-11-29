@@ -51,7 +51,7 @@
     '<nav>' +
       '<div class="wrap nav-inner">' +
         '<a href="/" class="logo"><span class="logo-mark"></span>OutreachNest</a>' +
-        '<div class="nav-links">' + desktopLinks + '<a href="/about" class="' + (isActive('/about') ? 'active' : '') + '">About</a>' + desktopBadges + '</div>' +
+        '<div class="nav-links">' + desktopLinks + desktopBadges + '<a href="/about" class="' + (isActive('/about') ? 'active' : '') + '" style="font-size:13px">About</a>' + '</div>' +
         '<a href="/contact" class="nav-cta">Get in touch</a>' +
         '<button class="menu-btn" id="menu-btn" aria-label="Menu"><span></span><span></span><span></span></button>' +
       '</div>' +

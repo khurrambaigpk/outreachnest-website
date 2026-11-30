@@ -539,6 +539,7 @@ footer a{color:var(--leaf);text-decoration:none}
         <div class="field">
           <label>System size</label>
           <div class="inp-wrap"><input type="number" id="sv-size" value="5" min="0.5" max="100" step="0.5"><span class="unit-lbl">kW</span></div>
+          <div class="hint">Assumes performance ratio (PR) = 0.80 — accounts for real-world losses (heat, wiring, inverter, soiling). Actual PR varies by site and equipment.</div>
         </div>
         <div class="field">
           <label>Peak sun hours / day</label>
@@ -674,6 +675,16 @@ footer a{color:var(--leaf);text-decoration:none}
           <option value="nife|12|100|0.80|20-30 yrs">Nickel Iron NiFe — 12V 100Ah (20-30 year life)</option>
         </select>
         <div class="hint" id="bat-type-hint">Maintenance-free, sealed, no fumes. Most popular for home solar in Pakistan.</div>
+      </div>
+
+      <div style="margin-bottom:14px;padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:10px">
+        <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">🔌 System Voltage</label>
+        <select id="sys-volt" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit;background:var(--card);color:var(--ink)" onchange="runLoadCalc()">
+          <option value="12">12V (Small off-grid, low loads)</option>
+          <option value="24">24V (Mid-size, balanced)</option>
+          <option value="48" selected>48V (Recommended — most home systems)</option>
+        </select>
+        <div class="hint">System voltage must be a multiple of the battery unit voltage. Incompatible combinations will be flagged.</div>
       </div>
 
       <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:4px">
@@ -973,7 +984,7 @@ footer a{color:var(--leaf);text-decoration:none}
       + rr('CO₂ saved annually', co2.toFixed(0), 'kg')
       + rr('Efficiency after losses', (eff*100).toFixed(0), '%')
       + costHtml
-      + infoBox('<strong>Peak sun hours</strong> = daily hours of equivalent full-sun irradiance (1,000 W/m²). Your location\'s average determines actual energy production. <strong>Cost estimate</strong> includes panels, inverter and basic installation.');
+      + infoBox('<strong>Peak sun hours</strong> = daily hours of equivalent full-sun irradiance (1,000 W/m²). Your location\'s average determines actual energy production. <strong>CO₂ savings</strong> are estimated using an illustrative grid emissions factor of 0.233 kg CO₂/kWh (IEA world average, 2022); your actual grid factor may differ significantly. <strong>Cost estimate</strong> includes panels, inverter and basic installation.');
   }
 
   document.getElementById('btn-output').addEventListener('click', runOutput);
@@ -1054,7 +1065,7 @@ footer a{color:var(--leaf);text-decoration:none}
         + '<button class="szn-btn" style="background:var(--leaf-soft);border:1px solid #86efac;color:var(--leaf)" data-angle="'+ann+'" data-sun="50" data-lbl="Annual">📅 Annual</button>'
         + '<button class="szn-btn" style="background:#dbeafe;border:1px solid #93c5fd;color:#1d4ed8" data-angle="'+win+'" data-sun="85" data-lbl="Winter">❄️ Winter</button>'
       + '</div>'
-      + infoBox('<strong>Why tilt varies:</strong> Sun is higher in summer (less tilt needed) and lower in winter (more tilt). Adjustable mounts gain 5–15% extra output by switching seasonally.');
+      + infoBox('<strong>Why tilt varies:</strong> Sun is higher in summer (less tilt needed) and lower in winter (more tilt). Adjustable mounts gain 5–15% extra output by switching seasonally. <strong>These are geometric estimates only</strong> — optimal tilt depends on local terrain, shading, climate patterns and roof constraints. Consult a site survey for final mount design.');
 
     document.querySelectorAll('.szn-btn').forEach(function(sb) {
       sb.addEventListener('click', function() {
@@ -1104,18 +1115,18 @@ footer a{color:var(--leaf);text-decoration:none}
   // Currency selector auto-fill
   var svCurrency = document.getElementById('sv-currency');
   var COST_DEFAULTS = {
-    'USD': {cost:'8000',   hint:'USA avg: $8,000–12,000 for 5kW installed'},
-    'PKR': {cost:'900000', hint:'Pakistan avg: Rs. 700,000–1,100,000 for 5kW installed'},
-    'GBP': {cost:'6000',   hint:'UK avg: £5,000–8,000 for 5kW installed'},
-    'EUR': {cost:'7000',   hint:'Europe avg: €6,000–9,000 for 5kW installed'},
-    'AUD': {cost:'10000',  hint:'Australia avg: A$9,000–13,000 for 5kW installed'},
-    'INR': {cost:'250000', hint:'India avg: ₹2,00,000–3,50,000 for 5kW installed'},
-    'SAR': {cost:'30000',  hint:'Saudi avg: SR 25,000–40,000 for 5kW installed'},
-    'AED': {cost:'30000',  hint:'UAE avg: AED 25,000–38,000 for 5kW installed'},
-    'BDT': {cost:'700000', hint:'Bangladesh avg: ৳6,00,000–9,00,000 for 5kW installed'},
-    'MYR': {cost:'25000',  hint:'Malaysia avg: RM 20,000–30,000 for 5kW installed'},
-    'NGN': {cost:'4000000',hint:'Nigeria avg: ₦3M–5M for 5kW installed'},
-    'ZAR': {cost:'120000', hint:'South Africa avg: R100,000–150,000 for 5kW installed'},
+    'USD': {cost:'8000',   hint:'USA avg: $8,000–12,000 for 5kW installed (illustrative — verify current local tariffs)'},
+    'PKR': {cost:'900000', hint:'Pakistan avg: Rs. 700,000–1,100,000 for 5kW installed (illustrative — verify current local tariffs)'},
+    'GBP': {cost:'6000',   hint:'UK avg: £5,000–8,000 for 5kW installed (illustrative — verify current local tariffs)'},
+    'EUR': {cost:'7000',   hint:'Europe avg: €6,000–9,000 for 5kW installed (illustrative — verify current local tariffs)'},
+    'AUD': {cost:'10000',  hint:'Australia avg: A$9,000–13,000 for 5kW installed (illustrative — verify current local tariffs)'},
+    'INR': {cost:'250000', hint:'India avg: ₹2,00,000–3,50,000 for 5kW installed (illustrative — verify current local tariffs)'},
+    'SAR': {cost:'30000',  hint:'Saudi avg: SR 25,000–40,000 for 5kW installed (illustrative — verify current local tariffs)'},
+    'AED': {cost:'30000',  hint:'UAE avg: AED 25,000–38,000 for 5kW installed (illustrative — verify current local tariffs)'},
+    'BDT': {cost:'700000', hint:'Bangladesh avg: ৳6,00,000–9,00,000 for 5kW installed (illustrative — verify current local tariffs)'},
+    'MYR': {cost:'25000',  hint:'Malaysia avg: RM 20,000–30,000 for 5kW installed (illustrative — verify current local tariffs)'},
+    'NGN': {cost:'4000000',hint:'Nigeria avg: ₦3M–5M for 5kW installed (illustrative — verify current local tariffs)'},
+    'ZAR': {cost:'120000', hint:'South Africa avg: R100,000–150,000 for 5kW installed (illustrative — verify current local tariffs)'},
   };
 
   function updateSvCurrency() {
@@ -1216,7 +1227,7 @@ footer a{color:var(--leaf);text-decoration:none}
     {id:'phone',  ico:'🔋', nm:'Phone Charger',    w:10},
     {id:'cctv',   ico:'📷', nm:'CCTV Camera',      w:5},
     {id:'nvr',    ico:'🎥', nm:'DVR/NVR',          w:30},
-    {id:'ups',    ico:'🔌', nm:'UPS 1KVA',         w:900},
+    {id:'ups',    ico:'🔌', nm:'UPS 1KVA',          w:900},
   ];
 
   var qty = {};
@@ -1237,6 +1248,7 @@ footer a{color:var(--leaf);text-decoration:none}
         +'</div>'
         +'<div class="app-badge" id="ab-'+a.id+'">0</div>'
         +(a.heavy ? '<div class="app-excl" id="ex-'+a.id+'" data-id="'+a.id+'" title="Exclude heavy load from calculation">Exclude</div>' : '')
+        +(['ac1','ac15','wash','pump','pump1'].indexOf(a.id) !== -1 ? '<div style="font-size:9px;color:var(--muted);margin-top:2px;line-height:1.3">⚡ Motor/compressor — size inverter for startup surge</div>' : '')
       +'</div>';
     }).join('');
 
@@ -1346,6 +1358,17 @@ footer a{color:var(--leaf);text-decoration:none}
       +'<button class="rm-btn" data-cid="'+custN+'">✕</button>';
     document.getElementById('cust-list').appendChild(div);
     div.querySelector('.cust-w').addEventListener('input', updateTotal);
+    div.querySelector('.cust-w').addEventListener('blur', function() {
+      var v = parseFloat(this.value);
+      // Fix-2: blank, zero and negative values are all invalid
+      if (this.value.trim() === '' || isNaN(v) || v <= 0) {
+        this.style.borderColor = '#ef4444';
+        this.title = 'Please enter a wattage greater than 0';
+      } else {
+        this.style.borderColor = '';
+        this.title = '';
+      }
+    });
     div.querySelector('.cust-q').addEventListener('input', updateTotal);
     div.querySelector('.rm-btn').addEventListener('click', function() {
       var el = document.getElementById('cr-'+this.getAttribute('data-cid'));
@@ -1505,66 +1528,104 @@ footer a{color:var(--leaf);text-decoration:none}
       return;
     }
 
-    var dayKwh  = (total * hrs) / 1000;
+    var ETA_INV  = 0.90; // inverter efficiency — battery must supply AC demand / ETA_INV
+    var dayKwh   = (total * hrs) / 1000;              // AC kWh/day
+    var dayKwhDC = dayKwh / ETA_INV;                  // DC kWh/day battery must deliver
     var sysKw   = (total / 1000) * 1.25;
     var panels  = Math.ceil(sysKw * 1000 / getLdPanelW());
     var invKw   = Math.ceil(sysKw * 1.3 * 10) / 10;
-    // Battery calculation with DoD factor
+    // Battery calculation with DoD factor and inverter efficiency
     var batSel = document.getElementById('bat-type');
     var batParts = batSel ? batSel.value.split('|') : ['agm','12','100','0.50','4-6 yrs'];
+    var batTypeName = batParts[0] || 'agm';
     var batV    = parseFloat(batParts[1]) || 12;
     var batAhR  = parseFloat(batParts[2]) || 100;
     var batDoD  = parseFloat(batParts[3]) || 0.50;
     var batLife = batParts[4] || '4-6 yrs';
     var bkHrs = getBkHrs();
     var bkDays = bkHrs / 24;
-    var energyNeeded = dayKwh * bkDays; // kWh
-    var usablePerBat = (batV * batAhR * batDoD) / 1000; // kWh usable per battery
-    var batCnt  = Math.ceil(energyNeeded / usablePerBat);
-    var batAh   = batCnt * batAhR; // total Ah
+
+    // E-3: System voltage with compatibility validation
+    var Vsys = parseInt((document.getElementById('sys-volt') || {}).value) || 48;
+    var vsysCompatErr = '';
+    if (Vsys % batV !== 0) {
+      vsysCompatErr = '⚠️ System voltage ' + Vsys + 'V is not a multiple of battery unit voltage ' + batV + 'V. Please select a compatible combination.';
+      // Fix-1: Incompatible combination — stop calculation, show error only
+      el.innerHTML = '<div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:10px;padding:16px 20px;font-size:14px;color:#991b1b;line-height:1.6">'
+        + '<strong>⚠️ Incompatible voltage combination</strong><br>'
+        + 'System voltage <strong>'+Vsys+'V</strong> is not a multiple of battery unit voltage <strong>'+batV+'V</strong>. '
+        + 'Series strings would have a fractional number of batteries, which is not physically possible.<br><br>'
+        + 'Please select a compatible combination — for example:<br>'
+        + '• 12V battery → 12V, 24V or 48V system<br>'
+        + '• 24V battery → 24V or 48V system<br>'
+        + '• 48V battery → 48V system'
+        + '</div>';
+      return;
+    }
+    var Ns = Vsys / batV; // batteries in series per string (integer, compatibility confirmed above)
+
+    var energyNd = dayKwhDC * bkDays; // kWh DC needed
+    var usablePerString = (Vsys * batAhR * batDoD) / 1000; // kWh usable per series string
+    var Np = Math.ceil(energyNd / usablePerString); // parallel strings
+    var totalUnits = Ns * Np; // total battery units
+    var batCnt = totalUnits;
+    var usablePerBat = (batV * batAhR * batDoD) / 1000; // kWh usable per single unit
+    var batAh   = batCnt * batAhR; // total Ah (nominal)
     var batLabel = batV+'V '+batAhR+'Ah';
 
-    // Wire calcs at 48V system
+    // Current calculations
     var acAmps  = Math.ceil(total / 220);
-    var pvAmps  = Math.ceil(sysKw * 1000 / 48 / 0.9);
-    var batAmps = Math.ceil(total / 48);
+    var batAmps = Math.ceil(total / Vsys); // battery bank discharge current at Vsys
 
-    var pvWire  = wireSize(pvAmps  * 1.25);
-    var batWire = wireSize(batAmps * 1.25);
-    var acWire  = wireSize(acAmps  * 1.25);
-    var mppt    = Math.ceil(sysKw * 1000 / 48 * 1.25);
-    var mpptSz  = [20,30,40,50,60,80,100].find(function(s){return s>=mppt;})||100;
+    // MPPT battery-side output current (Corr. 1 — no Np divisor, actual array wattage)
+    var pvArrayW = panels * getLdPanelW();
+    var Vcharge  = Vsys * 1.15;  // illustrative assumption only — verify with equipment datasheet
+    var mpptOutputAmps = Math.ceil((pvArrayW * 0.95) / Vcharge);
+    var mpptSizes = [20,30,40,50,60,80,100,125,160,200];
+    var mpptSz = mpptSizes.find(function(s){ return s >= mpptOutputAmps; }) || null;
+    var mpptSzLabel = mpptSz ? mpptSz + 'A est.' : '⚠️ Exceeds single-unit rating';
+
+    // acWire / batWire removed per E-1 Option B — no mm² in BOM; electrician to specify
 
     // Breakdown
     var breakdown = items.map(function(it) {
       return '<div class="r-row" style="font-size:13px"><span class="r-lbl">'+it.nm+'</span><span style="font-weight:600">'+it.w+'W</span></div>';
     }).join('');
 
+    // E-2: Dynamic battery label derived from selected type
+    var batTypeDisplay = batTypeName.toUpperCase().replace('_',' ').replace('LIFEPO4','LiFePO4').replace('NMC','NMC').replace('NIFE','NiFe').replace('AGM','AGM').replace('VRLA','VRLA').replace('GEL','Gel').replace('TUBULAR','Tubular').replace('FLOODED','Flooded');
+    var batConfigNote = Ns+'S×'+Np+'P — '+Vsys+'V '+batAhR+'Ah bank';
+
+    var safetyWarning = '<tr><td colspan="4" style="padding:10px 12px;background:#fef9c3;border:1px solid #fcd34d;border-radius:8px;font-size:12px;color:#92400e;line-height:1.5">'
+      +'⚠️ <strong>Wire sizing requires a qualified electrician.</strong> Cable cross-section depends on cable length, conductor material, installation method, ambient temperature, and allowable voltage drop — not current alone. The current figures below are for reference only. Have all wiring specified and installed by a licensed solar installer.'
+      +'</td></tr>';
+
     var bomHtml = '<table class="bom-tbl" style="width:100%">'
       +'<thead><tr><th>Component</th><th>Specification</th><th>Notes</th><th>Qty</th></tr></thead>'
       +'<tbody>'
+      +safetyWarning
       +secTr('☀️ Solar Panels')
-      +bomTr('🔆','Solar Panel', Math.ceil(sysKw*1000/panels)+'W Mono', 'Min 20V Voc', panels)
+      +bomTr('🔆','Solar Panel', getLdPanelW()+'W Mono', 'Min 20V Voc', panels)
       +bomTr('🔗','MC4 Connectors','MC4 pair IP67','UV resistant waterproof', panels*2)
       +bomTr('🔧','Mounting Rails','Aluminium profile','Roof/ground mount', Math.ceil(panels/2)+' sets')
       +secTr('⚡ Charge Controller')
-      +bomTr('⚡','MPPT Controller', mpptSz+'A MPPT 48V','Input: up to '+Math.ceil(sysKw*1.3)+'kW PV', 1)
+      +bomTr('⚡','MPPT Controller', mpptSzLabel+' MPPT '+Vsys+'V','MPPT battery-side output current (ref. only): '+mpptOutputAmps+'A. Vcharge = '+Vsys+'V × 1.15 = '+Vcharge.toFixed(0)+'V (illustrative assumption — verify with equipment datasheet). PV cable: size per panel datasheet (STC Isc × strings).'+(mpptSz ? '' : ' ⚠️ System requires multiple MPPT controllers or a custom design — consult a solar engineer.'), mpptSz ? 1 : '—')
       +bomTr('📦','PV Combiner Box','DC fused combiner','For PV strings', 1)
-      +secTr('🔋 Battery Bank (48V System)')
-      +bomTr('🔋','Deep Cycle Battery','12V 100Ah AGM','4 in series = 48V', batCnt)
-      +bomTr('🛡️','Battery Fuse', brkSize(batAmps)+' DC fuse','Battery to inverter', 1)
+      +secTr('🔋 Battery Bank ('+Vsys+'V System)')
+      +bomTr('🔋','Deep Cycle Battery',batLabel+' '+batTypeDisplay, batConfigNote, batCnt)
+      +bomTr('🛡️','Battery Fuse','Select per circuit — ref. discharge current: '+batAmps+'A (at '+Vsys+'V)','Battery to inverter — have electrician specify', 1)
       +bomTr('🌡️','Battery Monitor','Shunt BMS monitor','SOC & current display', 1)
       +secTr('🔄 Inverter')
-      +bomTr('🔄','Pure Sine Inverter', invKw.toFixed(1)+'kW 48V→220V','Pure sine for motors/AC', 1)
-      +bomTr('🛡️','AC Output Breaker', brkSize(acAmps)+' MCB','Inverter AC output', 1)
-      +secTr('🔌 DC Wiring')
-      +bomTr('🔴🔵','PV Array Cable', pvWire+' DC solar cable','Red + Black, PV to CC', '10m each')
-      +bomTr('🔴🔵','Battery to Inverter', batWire+' flexible copper','Keep under 1m, fused', '1.5m each')
+      +bomTr('🔄','Pure Sine Inverter', invKw.toFixed(1)+'kW '+Vsys+'V→220V','Pure sine wave. ⚡ Motors/compressors/pumps have high startup surge current — confirm inverter surge rating covers all motor loads.', 1)
+      +bomTr('🛡️','AC Output Breaker','Select per circuit (ref: '+brkSize(acAmps)+' — verify with electrician)','Inverter AC output', 1)
+      +secTr('🔌 DC Wiring (Ref. currents — cable sizing by electrician)')
+      +bomTr('🔴🔵','PV Array Cable','Size per panel datasheet (STC Isc × strings)','Red + Black, PV to CC — do not size from MPPT output current', '—')
+      +bomTr('🔴🔵','Battery to Inverter','Flexible copper — size per electrician','Keep under 1m, fused. Ref. discharge current: '+batAmps+'A at '+Vsys+'V', '1.5m each')
       +secTr('🏠 AC Wiring & Distribution')
-      +bomTr('🟡','AC Output Cable', acWire+' 3-core copper','Inverter to DB board', '5m')
+      +bomTr('🟡','AC Output Cable','3-core copper — size per electrician','Inverter to DB board. Ref. AC current: '+acAmps+'A at 220V', '5m')
       +bomTr('📦','Distribution Board','4-way MCB DB box','Circuit distribution', 1)
-      +bomTr('🛡️','Main AC Breaker', brkSize(acAmps*1.1)+' DP MCB','Double-pole main', 1)
-      +bomTr('🛡️','Circuit Breakers','16A single-pole MCB','One per branch circuit', Math.ceil(total/1500))
+      +bomTr('🛡️','Main AC Breaker','Select per circuit (ref: '+brkSize(acAmps*1.1)+' DP MCB — verify with electrician)','Double-pole main', 1)
+      +bomTr('🛡️','Circuit Breakers','Select per circuit','One per branch circuit — size per load and cable run', '—')
       +bomTr('🌍','Earth Cable','4mm² green/yellow','Ground all metal parts', '10m')
       +bomTr('🔀','AC Changeover Switch','Manual transfer switch','Grid vs solar', 1)
       +secTr('🛡️ Protection & Safety')
@@ -1607,16 +1668,20 @@ footer a{color:var(--leaf);text-decoration:none}
         + breakdown
         + '<div class="r-row" style="border-top:2px solid var(--line);margin-top:4px;padding-top:10px"><span style="font-weight:700">Total</span><span style="font-weight:700;color:var(--sun-deep)">'+total+'W</span></div>'
       + '</div>'
-      + rr('Daily energy usage', dayKwh.toFixed(1), 'kWh/day')
+      + rr('Daily energy usage (AC)', dayKwh.toFixed(1), 'kWh/day')
+      + rr('DC energy battery must supply (÷ '+ETA_INV+' inverter eff.)', dayKwhDC.toFixed(2), 'kWh/day DC')
       + rr('Recommended system size', sysKw.toFixed(1), 'kW (incl. 25% buffer)')
-      + rr('Solar panels (400W)', panels, 'panels')
+      + rr('Solar panels ('+getLdPanelW()+'W)', panels, 'panels')
       + rr('Inverter size', invKw.toFixed(1), 'kW min')
-      + rr('Battery bank ('+bkHrs+'h backup)', batCnt, '× '+batLabel)
+      + rr('Battery bank ('+bkHrs+'h backup)', batCnt, '× '+batLabel+' ('+Ns+'S×'+Np+'P at '+Vsys+'V)')
       + '<div style="background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:8px;margin-bottom:8px">'
-        + '<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">🔋 Battery Summary — '+batLabel+' ('+batDoD*100+'% DoD, '+batLife+')</div>'
-        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Energy needed ('+bkHrs+'h backup)</span><span style="font-weight:600;color:var(--leaf)">'+energyNeeded.toFixed(1)+' kWh</span></div>'
-        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Usable per battery ('+batDoD*100+'% DoD)</span><span style="font-weight:600">'+usablePerBat.toFixed(2)+' kWh</span></div>'
-        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Batteries required</span><span style="font-weight:700;color:var(--sun-deep)">'+batCnt+' × '+batLabel+'</span></div>'
+        + '<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">🔋 Battery Summary — '+batLabel+' '+batTypeDisplay+' ('+batDoD*100+'% DoD, '+batLife+')</div>'
+        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">DC energy needed (AC '+dayKwh.toFixed(2)+' kWh ÷ '+ETA_INV+' inv. eff. × '+bkDays.toFixed(2)+' days)</span><span style="font-weight:600;color:var(--leaf)">'+energyNd.toFixed(2)+' kWh DC</span></div>'
+        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">System voltage / config</span><span style="font-weight:600">'+Vsys+'V ('+Ns+'S × '+Np+'P)</span></div>'
+        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Usable per series string ('+Vsys+'V × '+batAhR+'Ah × '+batDoD*100+'% DoD)</span><span style="font-weight:600">'+usablePerString.toFixed(2)+' kWh</span></div>'
+        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Parallel strings required</span><span style="font-weight:600">'+Np+'</span></div>'
+        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Total battery units ('+Ns+'S × '+Np+'P)</span><span style="font-weight:700;color:var(--sun-deep)">'+batCnt+' × '+batLabel+'</span></div>'
+        + (Np > 1 ? '<div style="margin-top:8px;padding:10px 12px;background:#fef9c3;border:1px solid #fcd34d;border-radius:8px;font-size:12px;color:#92400e;line-height:1.5">⚠️ <strong>Parallel battery configuration ('+Np+' strings):</strong> This is a theoretical sizing result. Connecting battery strings in parallel requires matched batteries (same age, brand, capacity and state of charge), a compatible BMS or balancing system, and inverter/charger support for parallel banks. Verify with your battery manufacturer and solar installer before purchasing.</div>' : '')
         + '<div style="margin-top:10px">'
         + '<button onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display===\'none\'?\'block\':\'none\';this.textContent=this.nextElementSibling.style.display===\'none\'?\'▶ Compare all battery types\':\'▼ Hide comparison\'" style="background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;width:100%;text-align:left">▶ Compare all battery types</button>'
         + '<div style="display:none;margin-top:8px">'
@@ -1635,7 +1700,11 @@ footer a{color:var(--leaf);text-decoration:none}
             var rows = '';
             btypes.forEach(function(bt) {
               var uPer = (bt.v * bt.ah * bt.dod) / 1000;
-              var cnt = Math.ceil(energyNeeded / uPer);
+              // Use DC energy needed; build series/parallel for 48V reference
+              var nsRef = 48 / bt.v;
+              var uPerStr = (48 * bt.ah * bt.dod) / 1000;
+              var npRef = Math.ceil(energyNd / uPerStr);
+              var cnt = nsRef * npRef;
               var isSel = (batV === bt.v && batAhR === bt.ah && Math.abs(batDoD - bt.dod) < 0.01);
               rows += '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:8px;margin-bottom:5px;background:' + (isSel ? 'var(--leaf-soft)' : 'transparent') + ';border:1px solid ' + (isSel ? 'var(--leaf)' : 'var(--line)') + '">'
                 + '<div><div style="font-size:13px;font-weight:' + (isSel ? '700' : '600') + ';color:' + (isSel ? 'var(--leaf)' : 'var(--ink)') + '">' + bt.n + (isSel ? ' ✓' : '') + '</div>'
@@ -1646,13 +1715,13 @@ footer a{color:var(--leaf);text-decoration:none}
             return rows;
           })()
         + '</div></div>'
-        + '<div class="r-row" style="border-top:2px solid var(--line);margin-top:6px;padding-top:10px;border-bottom:none"><span style="font-weight:700;color:var(--leaf)">Energy needed</span><span style="font-weight:700;color:var(--leaf)">' + energyNeeded.toFixed(1) + ' kWh (' + dayKwh.toFixed(1) + ' kWh/day × ' + bkDays.toFixed(2) + ' days)</span></div>'
+        + '<div class="r-row" style="border-top:2px solid var(--line);margin-top:6px;padding-top:10px;border-bottom:none"><span style="font-weight:700;color:var(--leaf)">DC energy needed</span><span style="font-weight:700;color:var(--leaf)">' + energyNd.toFixed(2) + ' kWh DC (' + dayKwhDC.toFixed(2) + ' kWh/day × ' + bkDays.toFixed(2) + ' days)</span></div>'
       + '</div>'
 
       + '<div class="bom-wrap"><div class="bom-title">🔧 Full Parts List &amp; Wire Sizes</div>'
         + '<div style="overflow-x:auto">' + bomHtml + '</div>'
       + '</div>'
-      + infoBox('<strong>Wire sizing:</strong> DC side at 48V, AC at 220V. All sizes include 25% safety margin (NEC/IEC). For runs over 10m increase one size to keep voltage drop below 3%.<br><strong>Always have a licensed electrician verify and install the system.</strong>');
+      + infoBox('<strong>Wire sizing:</strong> Cable cross-section depends on current, cable length, conductor material, installation method and allowable voltage drop — not current alone. Figures in the parts list are reference currents only. <strong>Always have a licensed electrician specify and install all wiring.</strong> Circuit breaker ratings shown are reference values derived from calculated currents — the installing electrician must verify and select final ratings per local wiring regulations.<br><strong>Motor/compressor/pump loads</strong> (AC, washing machine, water pumps) produce high startup surge currents. Confirm inverter surge capacity covers all motor loads before purchase.');
   }
   document.getElementById('btn-load').addEventListener('click', runLoadCalc);
 

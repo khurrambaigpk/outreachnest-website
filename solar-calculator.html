@@ -664,15 +664,22 @@ footer a{color:var(--leaf);text-decoration:none}
       <div style="margin-bottom:14px;padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:10px">
         <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">🔋 Battery Type</label>
         <select id="bat-type" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit;background:var(--card);color:var(--ink)">
-          <option value="agm|12|100|0.50|4-6 yrs">AGM Sealed Lead Acid — 12V 100Ah (Most popular Pakistan)</option>
-          <option value="flooded|12|100|0.50|3-5 yrs">Lead Acid Flooded — 12V 100Ah (Budget option)</option>
-          <option value="vrla|12|100|0.50|4-6 yrs">VRLA / Dry Battery — 12V 100Ah (Indoor safe)</option>
-          <option value="gel|12|100|0.55|5-7 yrs">Gel Battery — 12V 100Ah (Hot climate, Pakistan)</option>
-          <option value="tubular|12|100|0.60|7-10 yrs">Tubular Lead Acid — 12V 100Ah (South Asia popular)</option>
-          <option value="lifepo4_100|48|100|0.95|10+ yrs">LiFePO4 Lithium — 48V 100Ah (Best long-term value)</option>
-          <option value="lifepo4_200|48|200|0.95|10+ yrs">LiFePO4 Lithium — 48V 200Ah (Fewer units needed)</option>
-          <option value="nmc|48|100|0.90|8-10 yrs">Lithium NMC — 48V 100Ah (Premium)</option>
-          <option value="nife|12|100|0.80|20-30 yrs">Nickel Iron NiFe — 12V 100Ah (20-30 year life)</option>
+          <optgroup label="── Branded LiFePO4 (48V systems only) ──">
+            <option value="pylontech_us5000|48|100|0.95|&gt;6000 cycles">Pylontech US5000 — 48V 4.8kWh/module · usable 4.56kWh · 5kWh class</option>
+            <option value="pylontech_us3000c|48|74|0.95|&gt;6000 cycles">Pylontech US3000C — 48V 3.55kWh/module · usable 3.37kWh · 3.5kWh class</option>
+            <option value="dyness_b4850|48|50|0.90|&gt;6000 cycles">Dyness B4850 — 48V 2.4kWh/module · usable 2.16kWh · parallel only · max 40 units</option>
+          </optgroup>
+          <optgroup label="── Generic / Standard ──">
+            <option value="agm|12|100|0.50|4-6 yrs">AGM Sealed Lead Acid — 12V 100Ah (Most popular Pakistan)</option>
+            <option value="flooded|12|100|0.50|3-5 yrs">Lead Acid Flooded — 12V 100Ah (Budget option)</option>
+            <option value="vrla|12|100|0.50|4-6 yrs">VRLA / Dry Battery — 12V 100Ah (Indoor safe)</option>
+            <option value="gel|12|100|0.55|5-7 yrs">Gel Battery — 12V 100Ah (Hot climate, Pakistan)</option>
+            <option value="tubular|12|100|0.60|7-10 yrs">Tubular Lead Acid — 12V 100Ah (South Asia popular)</option>
+            <option value="lifepo4_100|48|100|0.95|10+ yrs">LiFePO4 Lithium — 48V 100Ah (Best long-term value)</option>
+            <option value="lifepo4_200|48|200|0.95|10+ yrs">LiFePO4 Lithium — 48V 200Ah (Fewer units needed)</option>
+            <option value="nmc|48|100|0.90|8-10 yrs">Lithium NMC — 48V 100Ah (Premium)</option>
+            <option value="nife|12|100|0.80|20-30 yrs">Nickel Iron NiFe — 12V 100Ah (20-30 year life)</option>
+          </optgroup>
         </select>
         <div class="hint" id="bat-type-hint">Maintenance-free, sealed, no fumes. Most popular for home solar in Pakistan.</div>
       </div>
@@ -1593,8 +1600,74 @@ footer a{color:var(--leaf);text-decoration:none}
     }).join('');
 
     // E-2: Dynamic battery label derived from selected type
-    var batTypeDisplay = batTypeName.toUpperCase().replace('_',' ').replace('LIFEPO4','LiFePO4').replace('NMC','NMC').replace('NIFE','NiFe').replace('AGM','AGM').replace('VRLA','VRLA').replace('GEL','Gel').replace('TUBULAR','Tubular').replace('FLOODED','Flooded');
-    var batConfigNote = Ns+'S×'+Np+'P — '+Vsys+'V '+batAhR+'Ah bank';
+    // Branded model lookup — returns exact model name and discharge current info
+    var BRANDED_META = {
+      'pylontech_us5000':  { label: 'Pylontech US5000',  recA: 80,  maxA: 100, groupLimit: 16, groupLimitVerified: true,  parallelLimitVerified: false, parallelOnly: false, nomKwh: 4.80, useKwh: 4.56 },
+      'pylontech_us3000c': { label: 'Pylontech US3000C', recA: 37,  maxA: 74,  groupLimit: 16, groupLimitVerified: true,  parallelLimitVerified: false, parallelOnly: false, nomKwh: 3.552, useKwh: 3.374 },
+      'dyness_b4850':      { label: 'Dyness B4850',      recA: 25,  maxA: 50,  groupLimit: 40, groupLimitVerified: true,  parallelLimitVerified: true,  parallelOnly: true,  nomKwh: 2.40, useKwh: 2.16 }
+    };
+    var brandedMeta = BRANDED_META[batTypeName] || null;
+    var batTypeDisplay;
+    if (brandedMeta) {
+      batTypeDisplay = brandedMeta.label;
+    } else {
+      batTypeDisplay = batTypeName.toUpperCase().replace('_',' ').replace('LIFEPO4','LiFePO4').replace('NMC','NMC').replace('NIFE','NiFe').replace('AGM','AGM').replace('VRLA','VRLA').replace('GEL','Gel').replace('TUBULAR','Tubular').replace('FLOODED','Flooded');
+    }
+
+    // Branded battery parallel limit and current disclaimer checks
+    var brandedWarningHtml = '';
+    if (brandedMeta) {
+      // Hard block: Dyness B4850 only — manufacturer explicitly states max 40 parallel units.
+      // Pylontech US5000 and US3000C: the 16-module figure is a per-battery-group BMS limit
+      // (1 master + 15 slaves on one RS485/CAN daisy-chain), NOT a total bank limit.
+      // Multiple groups can be paralleled at the DC bus; the total is inverter-dependent.
+      // No manufacturer document states a total parallel bank limit for US5000 or US3000C,
+      // so no hard block is applied — only an advisory.
+      if (batTypeName === 'dyness_b4850' && Np > 40) {
+        el.innerHTML = '<div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:10px;padding:16px 20px;font-size:14px;color:#991b1b;line-height:1.6">'
+          + '<strong>⚠️ Dyness B4850 — parallel limit exceeded</strong><br>'
+          + 'Your load and backup duration require <strong>' + Np + ' parallel units</strong>, but the Dyness B4850 supports a maximum of 40 parallel units (manufacturer specified).<br><br>'
+          + 'To resolve: reduce backup hours, reduce load, or consider a higher-capacity battery model. '
+          + 'For larger banks, consult a solar engineer.'
+          + '</div>';
+        return;
+      }
+      // Pylontech US5000 and US3000C: advisory when Np > 16
+      // Explains the battery group concept and that total parallel string limit is inverter-dependent.
+      if ((batTypeName === 'pylontech_us5000' || batTypeName === 'pylontech_us3000c') && Np > 16) {
+        brandedWarningHtml += '<div style="margin-top:8px;padding:10px 12px;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;font-size:12px;color:#92400e;line-height:1.5">'
+          + '⚠️ <strong>' + brandedMeta.label + ' — large parallel bank advisory:</strong> '
+          + 'Your calculation requires <strong>' + Np + ' parallel strings</strong> at the DC bus. '
+          + 'Note: each Pylontech battery group supports up to 16 modules on one BMS daisy-chain (1 master + 15 slaves). '
+          + 'Multiple groups can be connected in parallel, but the total number of parallel groups the inverter supports is not stated by Pylontech — it is inverter-dependent. '
+          + 'Verify this configuration with Pylontech support and your inverter manufacturer before purchasing.'
+          + '</div>';
+      }
+      // Battery group vs parallel strings — always shown for Pylontech when Np > 1
+      if ((batTypeName === 'pylontech_us5000' || batTypeName === 'pylontech_us3000c') && Np > 1) {
+        brandedWarningHtml += '<div style="margin-top:8px;padding:10px 12px;background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;font-size:12px;color:#1e3a8a;line-height:1.5">'
+          + 'ℹ️ <strong>Battery group vs parallel strings:</strong> '
+          + 'Each Pylontech battery group = up to 16 modules on one BMS daisy-chain (1 master + 15 slaves). '
+          + 'This calculator shows <strong>' + Np + ' parallel string' + (Np > 1 ? 's' : '') + '</strong> at the DC bus — not modules within one group. '
+          + 'The number of parallel groups (strings) the inverter supports is inverter-dependent and is not specified by Pylontech in any datasheet. Confirm with your inverter manual.'
+          + '</div>';
+      }
+      // Current compatibility disclaimer — shown prominently in both battery summary and BOM
+      var totalMaxA = brandedMeta.maxA * Np;
+      var totalRecA = brandedMeta.recA * Np;
+      brandedWarningHtml += '<div style="margin-top:8px;padding:10px 12px;background:#fef9c3;border:1px solid #fcd34d;border-radius:8px;font-size:12px;color:#78350f;line-height:1.5">'
+        + '⚠️ <strong>Current compatibility — not verified by this calculator:</strong> '
+        + 'This calculator sizes the battery bank by usable kWh only. '
+        + 'The ' + brandedMeta.label + ' is rated at <strong>' + brandedMeta.recA + 'A recommended / ' + brandedMeta.maxA + 'A max continuous</strong> per module. '
+        + 'With ' + Np + ' parallel unit' + (Np > 1 ? 's' : '') + ', the bank can supply up to <strong>' + totalMaxA + 'A continuous</strong> (recommended: ' + totalRecA + 'A). '
+        + 'Confirm that your inverter\'s maximum DC input current does not exceed this. '
+        + 'The calculator does not know your inverter\'s DC demand — verify with your inverter datasheet.'
+        + '</div>';
+    }
+
+    var batConfigNote = brandedMeta && brandedMeta.parallelOnly
+      ? Np + 'P (parallel only) — ' + Vsys + 'V ' + batAhR + 'Ah bank'
+      : Ns+'S×'+Np+'P — '+Vsys+'V '+batAhR+'Ah bank';
 
     var safetyWarning = '<tr><td colspan="4" style="padding:10px 12px;background:#fef9c3;border:1px solid #fcd34d;border-radius:8px;font-size:12px;color:#92400e;line-height:1.5">'
       +'⚠️ <strong>Wire sizing requires a qualified electrician.</strong> Cable cross-section depends on cable length, conductor material, installation method, ambient temperature, and allowable voltage drop — not current alone. The current figures below are for reference only. Have all wiring specified and installed by a licensed solar installer.'
@@ -1612,7 +1685,8 @@ footer a{color:var(--leaf);text-decoration:none}
       +bomTr('⚡','MPPT Controller', mpptSzLabel+' MPPT '+Vsys+'V','MPPT battery-side output current (ref. only): '+mpptOutputAmps+'A. Vcharge = '+Vsys+'V × 1.15 = '+Vcharge.toFixed(0)+'V (illustrative assumption — verify with equipment datasheet). PV cable: size per panel datasheet (STC Isc × strings).'+(mpptSz ? '' : ' ⚠️ System requires multiple MPPT controllers or a custom design — consult a solar engineer.'), mpptSz ? 1 : '—')
       +bomTr('📦','PV Combiner Box','DC fused combiner','For PV strings', 1)
       +secTr('🔋 Battery Bank ('+Vsys+'V System)')
-      +bomTr('🔋','Deep Cycle Battery',batLabel+' '+batTypeDisplay, batConfigNote, batCnt)
+      +bomTr('🔋', brandedMeta ? brandedMeta.label : 'Deep Cycle Battery', batLabel+' '+batTypeDisplay, batConfigNote, batCnt)
+      +(brandedMeta ? '<tr><td colspan="4" style="padding:6px 10px 2px 10px"><div style="padding:8px 10px;background:#fef9c3;border:1px solid #fcd34d;border-radius:6px;font-size:11px;color:#78350f;line-height:1.5">⚠️ <strong>Current compatibility — not verified by this calculator:</strong> Sized by usable kWh only. '+brandedMeta.label+' rated '+brandedMeta.recA+'A recommended / '+brandedMeta.maxA+'A max per module; bank of '+Np+' supplies up to '+(brandedMeta.maxA*Np)+'A max / '+(brandedMeta.recA*Np)+'A recommended. Verify inverter DC input current does not exceed bank maximum. See battery summary below for full advisory.</div></td></tr>' : '')
       +bomTr('🛡️','Battery Fuse','Select per circuit — ref. discharge current: '+batAmps+'A (at '+Vsys+'V)','Battery to inverter — have electrician specify', 1)
       +bomTr('🌡️','Battery Monitor','Shunt BMS monitor','SOC & current display', 1)
       +secTr('🔄 Inverter')
@@ -1677,11 +1751,18 @@ footer a{color:var(--leaf);text-decoration:none}
       + '<div style="background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:8px;margin-bottom:8px">'
         + '<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">🔋 Battery Summary — '+batLabel+' '+batTypeDisplay+' ('+batDoD*100+'% DoD, '+batLife+')</div>'
         + '<div class="r-row" style="font-size:13px"><span class="r-lbl">DC energy needed (AC '+dayKwh.toFixed(2)+' kWh ÷ '+ETA_INV+' inv. eff. × '+bkDays.toFixed(2)+' days)</span><span style="font-weight:600;color:var(--leaf)">'+energyNd.toFixed(2)+' kWh DC</span></div>'
-        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">System voltage / config</span><span style="font-weight:600">'+Vsys+'V ('+Ns+'S × '+Np+'P)</span></div>'
-        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Usable per series string ('+Vsys+'V × '+batAhR+'Ah × '+batDoD*100+'% DoD)</span><span style="font-weight:600">'+usablePerString.toFixed(2)+' kWh</span></div>'
-        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Parallel strings required</span><span style="font-weight:600">'+Np+'</span></div>'
-        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Total battery units ('+Ns+'S × '+Np+'P)</span><span style="font-weight:700;color:var(--sun-deep)">'+batCnt+' × '+batLabel+'</span></div>'
-        + (Np > 1 ? '<div style="margin-top:8px;padding:10px 12px;background:#fef9c3;border:1px solid #fcd34d;border-radius:8px;font-size:12px;color:#92400e;line-height:1.5">⚠️ <strong>Parallel battery configuration ('+Np+' strings):</strong> This is a theoretical sizing result. Connecting battery strings in parallel requires matched batteries (same age, brand, capacity and state of charge), a compatible BMS or balancing system, and inverter/charger support for parallel banks. Verify with your battery manufacturer and solar installer before purchasing.</div>' : '')
+        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">System voltage / config</span><span style="font-weight:600">'+Vsys+'V ('+(brandedMeta && brandedMeta.parallelOnly ? Np+'P parallel only' : Ns+'S × '+Np+'P')+')</span></div>'
+        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Usable per '+(brandedMeta && brandedMeta.parallelOnly ? 'unit' : 'series string')+'</span><span style="font-weight:600">'+usablePerString.toFixed(2)+' kWh</span></div>'
+        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">'+(brandedMeta && brandedMeta.parallelOnly ? 'Parallel units required' : 'Parallel strings required')+'</span><span style="font-weight:600">'+Np+'</span></div>'
+        + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Total battery units ('+(brandedMeta && brandedMeta.parallelOnly ? Np+'P' : Ns+'S × '+Np+'P')+')</span><span style="font-weight:700;color:var(--sun-deep)">'+batCnt+' × '+batLabel+'</span></div>'
+        + (brandedMeta ? (function(){
+            var nomTotal = (brandedMeta.nomKwh * Np).toFixed(2);
+            var useTotal = (brandedMeta.useKwh * Np).toFixed(2);
+            return '<div class="r-row" style="font-size:13px"><span class="r-lbl">Bank nominal capacity ('+Np+' × '+brandedMeta.nomKwh+' kWh)</span><span style="font-weight:600">'+nomTotal+' kWh nominal</span></div>'
+                 + '<div class="r-row" style="font-size:13px"><span class="r-lbl">Bank usable capacity ('+Np+' × '+brandedMeta.useKwh+' kWh, '+batDoD*100+'% DoD)</span><span style="font-weight:700;color:var(--leaf)">'+useTotal+' kWh usable</span></div>';
+          })() : '')
+        + (Np > 1 && !brandedMeta ? '<div style="margin-top:8px;padding:10px 12px;background:#fef9c3;border:1px solid #fcd34d;border-radius:8px;font-size:12px;color:#92400e;line-height:1.5">⚠️ <strong>Parallel battery configuration ('+Np+' strings):</strong> This is a theoretical sizing result. Connecting battery strings in parallel requires matched batteries (same age, brand, capacity and state of charge), a compatible BMS or balancing system, and inverter/charger support for parallel banks. Verify with your battery manufacturer and solar installer before purchasing.</div>' : '')
+        + brandedWarningHtml
         + '<div style="margin-top:10px">'
         + '<button onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display===\'none\'?\'block\':\'none\';this.textContent=this.nextElementSibling.style.display===\'none\'?\'▶ Compare all battery types\':\'▼ Hide comparison\'" style="background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;width:100%;text-align:left">▶ Compare all battery types</button>'
         + '<div style="display:none;margin-top:8px">'
@@ -1696,6 +1777,9 @@ footer a{color:var(--leaf);text-decoration:none}
               {n:'LiFePO4 (200Ah)',    v:48, ah:200, dod:0.95, life:'10+ yrs', note:'Fewer units needed. Compact.'},
               {n:'Lithium NMC',        v:48, ah:100, dod:0.90, life:'8-10 yrs',note:'Premium. Higher energy density.'},
               {n:'Nickel Iron (NiFe)', v:12, ah:100, dod:0.80, life:'20-30 yrs',note:'Longest life. Off-grid systems.'},
+              {n:'Pylontech US5000 ★', v:48, ah:100, dod:0.95, life:'>6000 cycles', note:'5kWh class. 48V only. 80A rec/100A max. 16/group.'},
+              {n:'Pylontech US3000C ★',v:48, ah:74,  dod:0.95, life:'>6000 cycles', note:'3.5kWh class. 48V only. 37A rec/74A max. 16/group.'},
+              {n:'Dyness B4850 ★',    v:48, ah:50,  dod:0.90, life:'>6000 cycles', note:'2.4kWh class. 48V only. Parallel only. Max 40 units.'},
             ];
             var rows = '';
             btypes.forEach(function(bt) {

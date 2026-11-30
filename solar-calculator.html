@@ -647,7 +647,8 @@ footer a{color:var(--leaf);text-decoration:none}
           <button type="button" class="bk-pill" data-hrs="8"  onclick="setBkPill(this)" style="padding:5px 12px;border:1.5px solid var(--line);border-radius:20px;background:var(--card);font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)">8h</button>
           <button type="button" class="bk-pill" data-hrs="12" onclick="setBkPill(this)" style="padding:5px 12px;border:1.5px solid var(--line);border-radius:20px;background:var(--card);font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)">12h</button>
           <button type="button" class="bk-pill" data-hrs="18" onclick="setBkPill(this)" style="padding:5px 12px;border:1.5px solid var(--line);border-radius:20px;background:var(--card);font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)">18h</button>
-          <button type="button" class="bk-pill" data-hrs="36" onclick="setBkPill(this)" style="padding:5px 12px;border:1.5px solid #f59e0b;border-radius:20px;background:#fef3c7;font-size:12px;font-weight:700;cursor:pointer;color:#92400e">36h</button>
+          <button type="button" class="bk-pill" data-hrs="24" onclick="setBkPill(this)" style="padding:5px 12px;border:1.5px solid #f59e0b;border-radius:20px;background:#fef3c7;font-size:12px;font-weight:700;cursor:pointer;color:#92400e">1 Day</button>
+          <button type="button" class="bk-pill" data-hrs="36" onclick="setBkPill(this)" style="padding:5px 12px;border:1.5px solid var(--line);border-radius:20px;background:var(--card);font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)">36h</button>
           <button type="button" class="bk-pill" data-hrs="48" onclick="setBkPill(this)" style="padding:5px 12px;border:1.5px solid var(--line);border-radius:20px;background:var(--card);font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)">48h</button>
           <button type="button" class="bk-pill" data-hrs="72" onclick="setBkPill(this)" style="padding:5px 12px;border:1.5px solid var(--line);border-radius:20px;background:var(--card);font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)">72h</button>
           <button type="button" class="bk-pill" data-hrs="120" onclick="setBkPill(this)" style="padding:5px 12px;border:1.5px solid var(--line);border-radius:20px;background:var(--card);font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)">120h</button>
@@ -1440,7 +1441,7 @@ footer a{color:var(--leaf);text-decoration:none}
   });
 
   // ── Battery Backup Duration Pills ──────────────────────────────
-  var _bkHrs = 36; // default 36h
+  var _bkHrs = 24; // default 24h (1 day)
 
   function getBkHrs() { return _bkHrs; }
 
@@ -1504,7 +1505,7 @@ footer a{color:var(--leaf);text-decoration:none}
   window.setBkCustom = setBkCustom;
 
   // init label on page load
-  updateBkLabel(36);
+  updateBkLabel(24);
 
 
   function runLoadCalc() {

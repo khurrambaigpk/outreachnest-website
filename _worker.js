@@ -2103,32 +2103,69 @@ export default {
         const kerosene = body.kerosene ? parseFloat(body.kerosene) : null;
         const lpg      = body.lpg      ? parseFloat(body.lpg)      : null;
         const effective = body.effective || new Date().toISOString().slice(0,10);
-        const source    = body.source   || 'ogra.org.pk';
+        const source    = body.source   || 'manual';
         if (!petrol || !diesel || petrol < 100 || diesel < 100) {
           return new Response('{"error":"invalid prices"}', { status:400, headers:{'Content-Type':'application/json'} });
         }
-        // Format date as "28 Nov 2026" to match sheet's existing format
+        // Format date as "1 Dec 2026" to match history format
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         const [yr,mo,dy] = effective.split('-');
         const humanDate = parseInt(dy) + ' ' + months[parseInt(mo)-1] + ' ' + yr;
-        // Always save to KV (overwrite) — sheet handles its own duplicate detection
-        const data = { petrol, diesel, kerosene, lpg, effective, source, savedAt: Date.now(), manualUpdate: true };
-        await env.LICENSE_KV.put('fuel_rates', JSON.stringify(data), { expirationTtl: 86400 * 15 });
-        // Always sync to Google Sheet (handles duplicate detection on its end)
-        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyVck5HSDjcMs3FdB1rpJe0xMOPeuAuUEJo1hENEMTpzRxmutKlSJ26fiOdScu1S8m8/exec';
-        let sheetStatus = 'not_attempted';
-        let sheetDetail = '';
+
+        // ── Step 1: Update KV fuel_rates (current prices) ──────────────────
+        const kvData = { petrol, diesel, kerosene, lpg, effective, source, savedAt: Date.now(), manualUpdate: true };
+        await env.LICENSE_KV.put('fuel_rates', JSON.stringify(kvData), { expirationTtl: 86400 * 15 });
+
+        // ── Step 2: Update fuel_history KV (historical records) ────────────
+        // fuel_history is an array sorted newest-first, keyed by effective date.
+        // Same date = update in place (no duplicate). New date = insert sorted.
+        let historyStatus = 'ok';
+        let historyDetail = '';
         try {
-          const sheetResp = await fetch(APPS_SCRIPT_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ date: humanDate, petrol, diesel, kerosene: kerosene||177.59, lpg: lpg||294 })
-          });
-          const sheetText = await sheetResp.text();
-          sheetStatus = sheetResp.ok ? 'ok' : 'http_error_' + sheetResp.status;
-          sheetDetail = sheetText.substring(0, 200);
-        } catch(sheetErr) { sheetStatus = 'fetch_error'; sheetDetail = sheetErr.message; }
-        return new Response(JSON.stringify({ ok: true, petrol, diesel, kerosene, lpg, effective, sheetStatus, sheetDetail }), {
+          const rawHistory = await env.LICENSE_KV.get('fuel_history');
+          let history = rawHistory ? JSON.parse(rawHistory) : [];
+          const newEntry = { date: humanDate, effective, petrol, diesel,
+                             kerosene: kerosene || 177.59, lpg: lpg || 294 };
+          // Remove any existing entry for the same effective date (dedup by date key)
+          history = history.filter(h => h.effective !== effective);
+          // Insert sorted by effective date descending
+          const newTime = new Date(effective).getTime();
+          const idx = history.findIndex(h => new Date(h.effective).getTime() < newTime);
+          if (idx === -1) history.push(newEntry);
+          else history.splice(idx, 0, newEntry);
+          await env.LICENSE_KV.put('fuel_history', JSON.stringify(history), { expirationTtl: 86400 * 365 });
+        } catch(histErr) {
+          historyStatus = 'error';
+          historyDetail = histErr.message;
+        }
+
+        // ── Step 3: Return result — fail loudly if history write failed ─────
+        if (historyStatus !== 'ok') {
+          return new Response(JSON.stringify({
+            ok: false,
+            error: 'Current prices saved, but Price History synchronization failed: ' + historyDetail,
+            historyStatus, historyDetail, petrol, diesel, kerosene, lpg, effective
+          }), { status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+        }
+        return new Response(JSON.stringify({
+          ok: true, petrol, diesel, kerosene, lpg, effective, humanDate,
+          historyStatus: 'ok', syncedAt: Date.now()
+        }), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      } catch(e) {
+        return new Response('{"error":"'+e.message+'"}', { status:500, headers:{'Content-Type':'application/json'} });
+      }
+    }
+
+    // ── /api/fuel-history — serve historical records from KV ───────────────
+    if (url.pathname === "/api/fuel-history" && request.method === "GET") {
+      const histRef = request.headers.get('Referer') || '';
+      if (!histRef.startsWith(url.origin)) {
+        return new Response('{"error":"forbidden"}', { status:403, headers:{'Content-Type':'application/json'} });
+      }
+      try {
+        const raw = await env.LICENSE_KV.get('fuel_history');
+        const history = raw ? JSON.parse(raw) : [];
+        return new Response(JSON.stringify({ ok: true, history }), {
           status: 200,
           headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
         });

@@ -745,7 +745,7 @@ function renderFuel(d){
 
 // ── Fuel Price History ────────────────────────────────────────────────
 // Fuel prices loaded from Google Sheet — edit Sheet to update, no code change needed
-// Sheet: https://docs.google.com/spreadsheets/d/15Qzjr9tgA5gYz3QnHBuhEJPp9VGyu6hgNaG1pV7m2fk
+// Sheet: https://docs.google.com/spreadsheets/d/1geHCLecMpNChvXHC0RicKe8pAZHKdWjbO-JIJDixUF4
 var FUEL_HISTORY = [
   { date:'28 Nov 2026', petrol:312.00, diesel:346.00, kerosene:329.54, lpg:279.34 },
   { date:'27 Nov 2026', petrol:313.00, diesel:346.00, kerosene:329.54, lpg:279.34 },
@@ -777,55 +777,24 @@ var FUEL_HISTORY = [
   FUEL_FALLBACK = { petrol: h.petrol, diesel: h.diesel, kerosene: h.kerosene || 177.59, lpg: h.lpg || 294, effective: yyyy+'-'+mm+'-'+dd };
 })();
 
-// Load latest data from Google Sheet and merge into FUEL_HISTORY
+// Load latest data from /api/fuel-history (KV-backed, always current)
+// Falls back to hardcoded FUEL_HISTORY if API unavailable
 (function(){
-  var SHEET_ID = '15Qzjr9tgA5gYz3QnHBuhEJPp9VGyu6hgNaG1pV7m2fk';
-  var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&sheet=Sheet1';
-  fetch(url)
-    .then(function(r){ return r.text(); })
-    .then(function(csv){
-      var lines = csv.trim().split('\n').slice(1); // skip header
-      var sheetData = [];
-      lines.forEach(function(line){
-        var cols = line.replace(/"/g,'').split(',');
-        if(cols.length < 5) return;
-        var entry = {
-          date: cols[0].trim(),
-          petrol: parseFloat(cols[1]) || 0,
-          diesel: parseFloat(cols[2]) || 0,
-          kerosene: parseFloat(cols[3]) || 0,
-          lpg: parseFloat(cols[4]) || 0
-        };
-        if(entry.date && entry.petrol) sheetData.push(entry);
-      });
-      if(!sheetData.length) return;
-      // Sort newest first — parse "28 Nov 2026" format correctly
-      var MON = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
-      function parseDate(s){
-        var m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
-        if(m) return new Date(parseInt(m[3]), MON[m[2]]||0, parseInt(m[1]));
-        return new Date(s);
-      }
-      // Deduplicate by date — keep first occurrence (newest data)
-      var seen = {};
-      sheetData = sheetData.filter(function(e){
-        var key = e.date.trim();
-        if(seen[key]) return false;
-        seen[key] = true;
-        return true;
-      });
-      sheetData.sort(function(a,b){ return parseDate(b.date) - parseDate(a.date); });
-      FUEL_HISTORY = sheetData;
-      // Update fallback
+  fetch('/api/fuel-history', { headers: { 'Referer': window.location.href } })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if(!data.ok || !data.history || !data.history.length) return;
+      FUEL_HISTORY = data.history;
+      // Update fallback from latest entry
       var h = FUEL_HISTORY[0];
-      var d = new Date(h.date);
-      var yyyy = d.getFullYear(), mm = ('0'+(d.getMonth()+1)).slice(-2), dd = ('0'+d.getDate()).slice(-2);
-      FUEL_FALLBACK = { petrol: h.petrol, diesel: h.diesel, kerosene: h.kerosene || 177.59, lpg: h.lpg || 294, effective: yyyy+'-'+mm+'-'+dd };
-      // Re-render
+      FUEL_FALLBACK = { petrol: h.petrol, diesel: h.diesel,
+                        kerosene: h.kerosene || 177.59, lpg: h.lpg || 294,
+                        effective: h.effective };
+      // Re-render both displays with authoritative data
       renderFuelCard();
       renderFuelHistory();
     })
-    .catch(function(){ /* fallback to hardcoded data */ });
+    .catch(function(){ /* network error — hardcoded fallback already rendered */ });
 })();
 function chgBadge(cur, prv){
   if(prv == null) return '';
@@ -1679,7 +1648,7 @@ var SOLAR={
         </div>
         <button onclick="fadmSave()" id="fadm-save-btn" class="fadm-btn">💾 Save Entry</button>
         <div id="fadm-status" style="margin-top:10px;font-size:12px;text-align:center"></div>
-        <a href="https://docs.google.com/spreadsheets/d/15Qzjr9tgA5gYz3QnHBuhEJPp9VGyu6hgNaG1pV7m2fk/edit" target="_blank" rel="noopener" class="fadm-btn" style="display:block;margin-top:10px;text-align:center;text-decoration:none;background:#0f3460;color:#60a5fa;padding:12px;border-radius:10px;font-size:14px;font-weight:700;">📊 Open Google Sheet</a>
+        <a href="https://docs.google.com/spreadsheets/d/1geHCLecMpNChvXHC0RicKe8pAZHKdWjbO-JIJDixUF4/edit" target="_blank" rel="noopener" class="fadm-btn" style="display:block;margin-top:10px;text-align:center;text-decoration:none;background:#0f3460;color:#60a5fa;padding:12px;border-radius:10px;font-size:14px;font-weight:700;">📊 Open Google Sheet</a>
       </div>
 
       <!-- TAB: DELETE -->
@@ -1860,27 +1829,29 @@ async function fadmSave(){
     });
     var result = await resp.json();
     if(!result.ok) throw new Error(result.error || 'Save failed');
-    // Google Sheet sync is now handled server-side by Worker (no CORS issues)
 
-    // Insert into FUEL_HISTORY at correct sorted position (newest first)
-    var newEntry = { date: dateStr, petrol, diesel, kerosene, lpg };
-    // Remove existing entry for same date if any
-    FUEL_HISTORY = FUEL_HISTORY.filter(function(h){ return h.date !== dateStr; });
-    // Insert sorted by date descending
-    var newTime = new Date(dateVal).getTime();
-    var insertIdx = FUEL_HISTORY.findIndex(function(h){ return new Date(h.date).getTime() < newTime; });
-    if(insertIdx === -1) FUEL_HISTORY.push(newEntry);
-    else FUEL_HISTORY.splice(insertIdx, 0, newEntry);
-
-    // Re-derive fallback from [0] (latest)
-    var h0 = FUEL_HISTORY[0];
-    var d0 = new Date(h0.date);
-    var e0 = d0.getFullYear()+'-'+('0'+(d0.getMonth()+1)).slice(-2)+'-'+('0'+d0.getDate()).slice(-2);
-    FUEL_FALLBACK = { petrol:h0.petrol, diesel:h0.diesel, kerosene:h0.kerosene||177.59, lpg:h0.lpg||294, effective:e0 };
+    // Reload history from API so both displays use the same authoritative KV data
+    var histResp = await fetch('/api/fuel-history', { headers: { 'Referer': window.location.href } });
+    var histData = await histResp.json();
+    if(histData.ok && histData.history && histData.history.length) {
+      FUEL_HISTORY = histData.history;
+      var h0 = FUEL_HISTORY[0];
+      FUEL_FALLBACK = { petrol:h0.petrol, diesel:h0.diesel, kerosene:h0.kerosene||177.59, lpg:h0.lpg||294, effective:h0.effective };
+    } else {
+      // Fallback: update in-memory array if API unavailable
+      var newEntry = { date: dateStr, effective: dateVal, petrol, diesel, kerosene: kerosene||177.59, lpg: lpg||294 };
+      FUEL_HISTORY = FUEL_HISTORY.filter(function(h){ return h.effective !== dateVal && h.date !== dateStr; });
+      var newTime = new Date(dateVal).getTime();
+      var insertIdx = FUEL_HISTORY.findIndex(function(h){ return new Date(h.effective||h.date).getTime() < newTime; });
+      if(insertIdx === -1) FUEL_HISTORY.push(newEntry);
+      else FUEL_HISTORY.splice(insertIdx, 0, newEntry);
+      var h0 = FUEL_HISTORY[0];
+      FUEL_FALLBACK = { petrol:h0.petrol, diesel:h0.diesel, kerosene:h0.kerosene||177.59, lpg:h0.lpg||294, effective:h0.effective||dateVal };
+    }
     renderFuel(FUEL_FALLBACK);
     renderFuelHistory();
 
-    document.getElementById('fadm-status').innerHTML='<span style="color:#4ade80">✅ '+dateStr+' ka entry save ho gaya!</span>';
+    document.getElementById('fadm-status').innerHTML='<span style="color:#4ade80">✅ '+dateStr+' — current prices aur history dono sync ho gaye!</span>';
     btn.textContent='✅ Saved!';
     setTimeout(function(){ btn.textContent='💾 Save Entry'; btn.disabled=false; }, 2500);
   } catch(e) {

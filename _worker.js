@@ -2090,7 +2090,10 @@ export default {
       }
     }
 
-    // ── Fuel Admin Update (POST) — saves new rates to KV ──────────────
+    // ── Fuel Admin Update (POST) ────────────────────────────────────────
+    // Flow: validate → POST to Apps Script (Google Sheets write, primary) →
+    //       verify Sheet response → update KV cache → return result.
+    // Google Sheets is the permanent record. KV is cache only.
     if (url.pathname === "/api/fuel-update" && request.method === "POST") {
       const ref = request.headers.get('Referer') || '';
       if (!ref.startsWith(url.origin)) {
@@ -2098,79 +2101,182 @@ export default {
       }
       try {
         const body = await request.json();
-        const petrol   = parseFloat(body.petrol);
-        const diesel   = parseFloat(body.diesel);
-        const kerosene = body.kerosene ? parseFloat(body.kerosene) : null;
-        const lpg      = body.lpg      ? parseFloat(body.lpg)      : null;
+
+        // ── Validate inputs ──────────────────────────────────────────────
         const effective = body.effective || new Date().toISOString().slice(0,10);
         const source    = body.source   || 'manual';
-        if (!petrol || !diesel || petrol < 100 || diesel < 100) {
-          return new Response('{"error":"invalid prices"}', { status:400, headers:{'Content-Type':'application/json'} });
-        }
-        // Format date as "1 Dec 2026" to match history format
-        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        const [yr,mo,dy] = effective.split('-');
-        const humanDate = parseInt(dy) + ' ' + months[parseInt(mo)-1] + ' ' + yr;
 
-        // ── Step 1: Update KV fuel_rates (current prices) ──────────────────
-        const kvData = { petrol, diesel, kerosene, lpg, effective, source, savedAt: Date.now(), manualUpdate: true };
+        // Parse and validate prices — reject non-numeric strings like "310abc"
+        function strictFloat(v, name) {
+          const s = String(v ?? '').trim();
+          if (!/^-?\d+(\.\d+)?$/.test(s)) throw new Error('Invalid ' + name + ': "' + s + '" is not a number');
+          const n = parseFloat(s);
+          if (!isFinite(n) || n < 50 || n > 2000) throw new Error('Invalid ' + name + ': ' + n + ' out of range [50,2000]');
+          return n;
+        }
+        const petrol   = strictFloat(body.petrol,   'petrol');
+        const diesel   = strictFloat(body.diesel,   'diesel');
+        const kerosene = strictFloat(body.kerosene, 'kerosene');
+        const lpg      = strictFloat(body.lpg,      'lpg');
+
+        // Build human date "D Mon YYYY" for Sheet and history display
+        const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const [yr,mo,dy] = effective.split('-');
+        const humanDate = parseInt(dy) + ' ' + MONTHS[parseInt(mo)-1] + ' ' + yr;
+
+        // ── Step 1: Write to Google Sheet via Apps Script (PRIMARY) ─────
+        const appsScriptUrl = env.APPS_SCRIPT_URL;
+        if (!appsScriptUrl) {
+          return new Response(JSON.stringify({
+            ok: false,
+            error: 'APPS_SCRIPT_URL not configured. Set it in Cloudflare environment variables.'
+          }), { status: 503, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+        }
+        const fuelSecret = env.FUEL_API_SECRET;
+        if (!fuelSecret) {
+          return new Response(JSON.stringify({
+            ok: false,
+            error: 'FUEL_API_SECRET not configured. Set it in Cloudflare environment variables.'
+          }), { status: 503, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+        }
+
+        let sheetResult;
+        try {
+          const sheetResp = await fetch(appsScriptUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              secret:   fuelSecret,   // shared secret — never echoed in response
+              date:     humanDate,
+              petrol,
+              diesel,
+              kerosene,
+              lpg
+            }),
+            signal: AbortSignal.timeout(15000)   // 15s timeout
+          });
+          const sheetText = await sheetResp.text();
+          try { sheetResult = JSON.parse(sheetText); }
+          catch { throw new Error('Apps Script returned non-JSON: ' + sheetText.slice(0, 200)); }
+        } catch(fetchErr) {
+          // Sheet write failed — do NOT update KV, do NOT show success
+          return new Response(JSON.stringify({
+            ok:    false,
+            error: 'Google Sheets write failed: ' + fetchErr.message,
+            source: 'apps_script_fetch'
+          }), { status: 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+        }
+
+        // Apps Script must return ok:true with verified written values
+        if (!sheetResult || sheetResult.ok !== true) {
+          return new Response(JSON.stringify({
+            ok:    false,
+            error: 'Google Sheets write rejected: ' + (sheetResult?.error || 'unknown error'),
+            sheetResponse: sheetResult
+          }), { status: 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+        }
+
+        // ── Step 2: Sheet verified — now update KV cache ─────────────────
+        const kvData = { petrol, diesel, kerosene, lpg, effective, source,
+                         savedAt: Date.now(), manualUpdate: true };
         await env.LICENSE_KV.put('fuel_rates', JSON.stringify(kvData), { expirationTtl: 86400 * 15 });
 
-        // ── Step 2: Update fuel_history KV (historical records) ────────────
-        // fuel_history is an array sorted newest-first, keyed by effective date.
-        // Same date = update in place (no duplicate). New date = insert sorted.
-        let historyStatus = 'ok';
-        let historyDetail = '';
+        // Update fuel_history KV cache (sorted newest-first, dedup by effective)
+        let kvHistoryStatus = 'ok';
+        let kvHistoryDetail = '';
         try {
           const rawHistory = await env.LICENSE_KV.get('fuel_history');
           let history = rawHistory ? JSON.parse(rawHistory) : [];
-          const newEntry = { date: humanDate, effective, petrol, diesel,
-                             kerosene: kerosene || 177.59, lpg: lpg || 294 };
-          // Remove any existing entry for the same effective date (dedup by date key)
+          const newEntry = { date: humanDate, effective, petrol, diesel, kerosene, lpg };
           history = history.filter(h => h.effective !== effective);
-          // Insert sorted by effective date descending
           const newTime = new Date(effective).getTime();
           const idx = history.findIndex(h => new Date(h.effective).getTime() < newTime);
-          if (idx === -1) history.push(newEntry);
-          else history.splice(idx, 0, newEntry);
+          if (idx === -1) history.push(newEntry); else history.splice(idx, 0, newEntry);
           await env.LICENSE_KV.put('fuel_history', JSON.stringify(history), { expirationTtl: 86400 * 365 });
-        } catch(histErr) {
-          historyStatus = 'error';
-          historyDetail = histErr.message;
+        } catch(kvErr) {
+          // KV cache update failed — this is NOT a failure (Sheet is already written)
+          kvHistoryStatus = 'cache_error';
+          kvHistoryDetail = kvErr.message;
         }
 
-        // ── Step 3: Return result — fail loudly if history write failed ─────
-        if (historyStatus !== 'ok') {
-          return new Response(JSON.stringify({
-            ok: false,
-            error: 'Current prices saved, but Price History synchronization failed: ' + historyDetail,
-            historyStatus, historyDetail, petrol, diesel, kerosene, lpg, effective
-          }), { status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-        }
+        // ── Step 3: Return success (Sheet write confirmed) ───────────────
         return new Response(JSON.stringify({
-          ok: true, petrol, diesel, kerosene, lpg, effective, humanDate,
-          historyStatus: 'ok', syncedAt: Date.now()
+          ok:          true,
+          petrol, diesel, kerosene, lpg, effective, humanDate,
+          sheetAction: sheetResult.action,       // "inserted" | "updated"
+          sheetRow:    sheetResult.sheetRow,
+          sheetWritten: sheetResult.written,     // values as confirmed by Apps Script read-back
+          kvCache:     kvHistoryStatus,          // "ok" or "cache_error" (not a primary failure)
+          kvDetail:    kvHistoryDetail || undefined,
+          syncedAt:    Date.now()
         }), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
       } catch(e) {
-        return new Response('{"error":"'+e.message+'"}', { status:500, headers:{'Content-Type':'application/json'} });
+        return new Response(JSON.stringify({ ok: false, error: e.message }),
+          { status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
       }
     }
 
-    // ── /api/fuel-history — serve historical records from KV ───────────────
+    // ── /api/fuel-history — Sheet-primary, KV fallback ────────────────────
+    // Tries Apps Script GET first (Google Sheet = authoritative source).
+    // Falls back to KV cache if Apps Script unavailable, with source flag.
     if (url.pathname === "/api/fuel-history" && request.method === "GET") {
       const histRef = request.headers.get('Referer') || '';
       if (!histRef.startsWith(url.origin)) {
         return new Response('{"error":"forbidden"}', { status:403, headers:{'Content-Type':'application/json'} });
       }
+      const appsScriptUrl = env.APPS_SCRIPT_URL;
+
+      // ── Try Sheet (primary) ───────────────────────────────────────────
+      if (appsScriptUrl) {
+        try {
+          const sheetResp = await fetch(appsScriptUrl, {
+            method: 'GET',
+            signal: AbortSignal.timeout(8000)
+          });
+          const sheetText = await sheetResp.text();
+          const sheetData = JSON.parse(sheetText);
+          if (sheetData.ok && Array.isArray(sheetData.history) && sheetData.history.length > 0) {
+            // Sheet returned data — convert to expected format and refresh KV cache
+            const history = sheetData.history.map(r => {
+              // Convert "D Mon YYYY" date to effective (YYYY-MM-DD) for internal use
+              const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+              const parts = String(r.date).split(' ');
+              let effective = '';
+              if (parts.length === 3) {
+                const mon = MONTHS.indexOf(parts[1]);
+                if (mon !== -1) {
+                  effective = parts[2] + '-' + String(mon+1).padStart(2,'0') + '-' + String(parts[0]).padStart(2,'0');
+                }
+              }
+              return { date: r.date, effective, petrol: r.petrol, diesel: r.diesel,
+                       kerosene: r.kerosene, lpg: r.lpg };
+            });
+            // Refresh KV cache silently (best-effort — don't fail if this fails)
+            env.LICENSE_KV.put('fuel_history', JSON.stringify(history), { expirationTtl: 86400 * 365 })
+              .catch(() => {});
+            return new Response(JSON.stringify({
+              ok: true, source: 'sheet', count: history.length, history
+            }), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+          }
+        } catch(sheetErr) {
+          // Fall through to KV fallback
+        }
+      }
+
+      // ── KV fallback (cache only — flagged as such) ────────────────────
       try {
         const raw = await env.LICENSE_KV.get('fuel_history');
         const history = raw ? JSON.parse(raw) : [];
-        return new Response(JSON.stringify({ ok: true, history }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
-        });
+        return new Response(JSON.stringify({
+          ok: true, source: 'kv-cache', count: history.length, history,
+          warning: history.length === 0
+            ? 'No history available. Google Sheet sync not yet completed.'
+            : 'Serving from KV cache. Google Sheet could not be reached.'
+        }), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
       } catch(e) {
-        return new Response('{"error":"'+e.message+'"}', { status:500, headers:{'Content-Type':'application/json'} });
+        return new Response('{"ok":false,"error":"'+e.message+'"}',
+          { status:500, headers:{'Content-Type':'application/json'} });
       }
     }
 

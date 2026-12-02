@@ -5,8 +5,8 @@
 // Auth:   FUEL_API_SECRET in Script Properties  (field name: "secret")
 // ═══════════════════════════════════════════════════════════════════
 
-var SHEET_ID = '1geHCLecMpNChvXHC0RicKe8pAZHKdWjbO-JIJDixUF4';
-var TAB_NAME = 'Untitled';
+var SHEET_ID = '15Qzjr9tgA5gYz3QnHBuhEJPp9VGyu6hgNaG1pV7m2fk';
+var TAB_NAME = 'OutreachNest — Pakistan Fuel Prices';
 var MONTHS   = ['Jan','Feb','Mar','Apr','May','Jun',
                 'Jul','Aug','Sep','Oct','Nov','Dec'];
 

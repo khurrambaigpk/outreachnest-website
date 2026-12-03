@@ -220,13 +220,17 @@ function doPost(e) {
     var action, sheetRow;
 
     if (existingValidRows.length === 1) {
-      sheet.getRange(existingValidRows[0].sheetRow, 1, 1, 5).setValues([newRow]);
+      var rng1 = sheet.getRange(existingValidRows[0].sheetRow, 1, 1, 5);
+      rng1.getCell(1,1).setNumberFormat('@STRING@');  // force date col as plain text
+      rng1.setValues([newRow]);
       action   = 'updated';
       sheetRow = existingValidRows[0].sheetRow;
     } else {
       // Insert as row 2 — newest first — push all existing data down
       sheet.insertRowBefore(2);
-      sheet.getRange(2, 1, 1, 5).setValues([newRow]);
+      var rng2 = sheet.getRange(2, 1, 1, 5);
+      rng2.getCell(1,1).setNumberFormat('@STRING@');  // force date col as plain text
+      rng2.setValues([newRow]);
       action   = 'inserted';
       sheetRow = 2;
     }

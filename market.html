@@ -1752,21 +1752,37 @@ function fadmBuildDelList(){
   document.getElementById('fadm-del-list').innerHTML = html || '<div style="color:#6b8f72;font-size:12px">No entries</div>';
 }
 
-function fadmDeleteEntry(idx){
+async function fadmDeleteEntry(idx){
   var entry = FUEL_HISTORY[idx];
-  if(!confirm('Delete entry for '+entry.date+'?\nPetrol: '+entry.petrol+' / Diesel: '+entry.diesel)) return;
-  FUEL_HISTORY.splice(idx, 1);
-  // Re-derive fallback from new [0]
-  if(FUEL_HISTORY.length){
-    var h=FUEL_HISTORY[0];
-    var d=new Date(h.date);
-    var yyyy=d.getFullYear(),mm=('0'+(d.getMonth()+1)).slice(-2),dd2=('0'+d.getDate()).slice(-2);
-    FUEL_FALLBACK={ petrol:h.petrol, diesel:h.diesel, kerosene:h.kerosene||177.59, lpg:h.lpg||294, effective:yyyy+'-'+mm+'-'+dd2 };
-    renderFuel(FUEL_FALLBACK);
-    renderFuelHistory();
+  if(!confirm('Delete entry for '+entry.date+'?\nPetrol: '+entry.petrol+' / Diesel: '+entry.diesel+'\n\nYeh Sheet aur KV dono se permanently delete ho ga.')) return;
+  var statusEl = document.getElementById('fadm-del-status');
+  statusEl.innerHTML='<span style="color:#facc15">⏳ Deleting from Google Sheet...</span>';
+  try {
+    var resp = await fetch('/api/fuel-delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Referer': window.location.href },
+      body: JSON.stringify({ date: entry.date, effective: entry.effective || '' })
+    });
+    var data = await resp.json();
+    if(!data.ok){
+      statusEl.innerHTML='<span style="color:#f87171">❌ Delete failed: '+(data.error||'unknown error')+'</span>';
+      return;
+    }
+    // Update local arrays
+    FUEL_HISTORY.splice(idx, 1);
+    if(FUEL_HISTORY.length){
+      var h=FUEL_HISTORY[0];
+      var d=new Date(h.effective||h.date);
+      var yyyy=d.getFullYear(),mm=('0'+(d.getMonth()+1)).slice(-2),dd2=('0'+d.getDate()).slice(-2);
+      FUEL_FALLBACK={ petrol:h.petrol, diesel:h.diesel, kerosene:h.kerosene||177.59, lpg:h.lpg||294, effective:yyyy+'-'+mm+'-'+dd2 };
+      renderFuel(FUEL_FALLBACK);
+      renderFuelHistory();
+    }
+    fadmBuildDelList();
+    statusEl.innerHTML='<span style="color:#4ade80">✅ '+entry.date+' — Sheet aur KV dono se delete ho gaya!</span>';
+  } catch(err) {
+    statusEl.innerHTML='<span style="color:#f87171">❌ Network error: '+err.message+'</span>';
   }
-  fadmBuildDelList();
-  document.getElementById('fadm-del-status').innerHTML='<span style="color:#4ade80">✅ Deleted from view. Page refresh karay ga permanently hatanay ke liye.</span>';
 }
 
 function fadmForgot(){

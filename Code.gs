@@ -193,6 +193,22 @@ function doPost(e) {
   catch (le) { return jsonOut_({ ok: false, error: 'Server busy — lock timeout. Retry shortly.' }); }
 
   try {
+    // ── 4a. Delete action ─────────────────────────────────────────────
+    if (body.action === 'delete') {
+      var delDate = validDate_(body.date);
+      var sheet2  = getSheet_();
+      var readRes2 = readAllRows_(sheet2);
+      var toDelete = readRes2.allDates.filter(function(r) { return r.date === delDate; });
+      if (toDelete.length === 0) {
+        return jsonOut_({ ok: false, error: 'No row found for date "' + delDate + '".' });
+      }
+      // Delete from bottom to top so row indices stay valid
+      toDelete.sort(function(a,b){ return b.sheetRow - a.sheetRow; });
+      toDelete.forEach(function(r) { sheet2.deleteRow(r.sheetRow); });
+      SpreadsheetApp.flush();
+      return jsonOut_({ ok: true, action: 'deleted', date: delDate, rowsDeleted: toDelete.length });
+    }
+
     // ── 4. Validate inputs ────────────────────────────────────────────
     var date     = validDate_(body.date);
     var petrol   = validPrice_(body.petrol,   'petrol');
@@ -305,4 +321,35 @@ function doGet(e) {
   } catch (err) {
     return jsonOut_({ ok: false, error: err.message });
   }
+}
+
+function fixAllDateFormats() {
+  var sheet = getSheet_();
+  var last = sheet.getLastRow();
+  if (last < 2) { Logger.log('No data rows.'); return; }
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var tz = SpreadsheetApp.openById(SHEET_ID).getSpreadsheetTimeZone();
+  for (var i = 2; i <= last; i++) {
+    var cell = sheet.getRange(i, 1);
+    var val = cell.getValue();
+    if (!val) continue;
+    var dateStr;
+    if (val instanceof Date) {
+      if (isNaN(val.getTime())) continue;
+      dateStr = Utilities.formatDate(val, tz, 'd MMM yyyy');
+    } else {
+      var s = String(val).trim();
+      if (!s) continue;
+      var parts = s.split(' ');
+      if (parts.length === 3 && MONTHS.indexOf(parts[1]) !== -1) continue;
+      var d = new Date(s);
+      if (isNaN(d.getTime())) continue;
+      dateStr = Utilities.formatDate(d, tz, 'd MMM yyyy');
+    }
+    cell.setNumberFormat('@STRING@');
+    cell.setValue(dateStr);
+    Logger.log('Row ' + i + ': fixed to ' + dateStr);
+  }
+  SpreadsheetApp.flush();
+  Logger.log('Done.');
 }

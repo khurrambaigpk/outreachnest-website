@@ -2217,6 +2217,65 @@ export default {
       }
     }
 
+    // ── /api/fuel-delete — Sheet-primary delete, then KV sync ───────────────
+    if (url.pathname === "/api/fuel-delete" && request.method === "POST") {
+      const ref = request.headers.get('Referer') || '';
+      if (!ref.startsWith(url.origin)) {
+        return new Response('{"error":"forbidden"}', { status:403, headers:{'Content-Type':'application/json'} });
+      }
+      try {
+        const body = await request.json();
+        const date = (body.date || '').trim();
+        const effective = (body.effective || '').trim();
+        if (!date) return new Response(JSON.stringify({ ok:false, error:'date required' }),
+          { status:400, headers:{'Content-Type':'application/json','Cache-Control':'no-store'} });
+
+        const appsScriptUrl = env.APPS_SCRIPT_URL;
+        const fuelSecret = env.FUEL_API_SECRET;
+        if (!appsScriptUrl || !fuelSecret) {
+          return new Response(JSON.stringify({ ok:false, error:'Server not configured.' }),
+            { status:503, headers:{'Content-Type':'application/json','Cache-Control':'no-store'} });
+        }
+
+        // ── Step 1: Delete from Google Sheet via Apps Script ─────────────
+        let sheetResult;
+        try {
+          const sheetResp = await fetch(appsScriptUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ secret: fuelSecret, action: 'delete', date }),
+            signal: AbortSignal.timeout(15000)
+          });
+          const sheetText = await sheetResp.text();
+          try { sheetResult = JSON.parse(sheetText); }
+          catch { throw new Error('Apps Script returned non-JSON: ' + sheetText.slice(0,200)); }
+        } catch(fetchErr) {
+          return new Response(JSON.stringify({ ok:false, error:'Sheet delete failed: '+fetchErr.message }),
+            { status:502, headers:{'Content-Type':'application/json','Cache-Control':'no-store'} });
+        }
+
+        if (!sheetResult || sheetResult.ok !== true) {
+          return new Response(JSON.stringify({ ok:false, error:'Sheet delete rejected: '+(sheetResult?.error||'unknown'), sheetResponse:sheetResult }),
+            { status:502, headers:{'Content-Type':'application/json','Cache-Control':'no-store'} });
+        }
+
+        // ── Step 2: Sheet confirmed — update KV cache ────────────────────
+        try {
+          const rawHistory = await env.LICENSE_KV.get('fuel_history');
+          let history = rawHistory ? JSON.parse(rawHistory) : [];
+          history = history.filter(h => h.date !== date && (effective ? h.effective !== effective : true));
+          await env.LICENSE_KV.put('fuel_history', JSON.stringify(history), { expirationTtl: 86400 * 365 });
+        } catch(kvErr) { /* KV failure non-fatal — Sheet already deleted */ }
+
+        return new Response(JSON.stringify({ ok:true, deleted:date, sheetAction:sheetResult.action }),
+          { status:200, headers:{'Content-Type':'application/json','Cache-Control':'no-store'} });
+
+      } catch(e) {
+        return new Response(JSON.stringify({ ok:false, error:e.message }),
+          { status:500, headers:{'Content-Type':'application/json','Cache-Control':'no-store'} });
+      }
+    }
+
     // ── /api/fuel-history — Sheet-primary, KV fallback ────────────────────
     // Tries Apps Script GET first (Google Sheet = authoritative source).
     // Falls back to KV cache if Apps Script unavailable, with source flag.

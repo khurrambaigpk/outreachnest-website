@@ -1639,19 +1639,23 @@ var SOLAR={
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
           <div>
             <div class="fadm-label">Petrol (Rs/L) *</div>
-            <input id="fadm-petrol" type="number" step="0.01" placeholder="318.00" class="fadm-input">
+            <input id="fadm-petrol" type="number" step="0.01" placeholder="312.00" class="fadm-input">
           </div>
           <div>
-            <div class="fadm-label">Diesel (Rs/L) *</div>
-            <input id="fadm-diesel" type="number" step="0.01" placeholder="353.00" class="fadm-input">
+            <div class="fadm-label">HSD Diesel (Rs/L) *</div>
+            <input id="fadm-diesel" type="number" step="0.01" placeholder="340.00" class="fadm-input">
           </div>
           <div>
-            <div class="fadm-label">Kerosene (Rs/L)</div>
-            <input id="fadm-kerosene" type="number" step="0.01" placeholder="329.54" class="fadm-input">
+            <div class="fadm-label">Light Diesel LDO (Rs/L)</div>
+            <input id="fadm-ldo" type="number" step="0.01" placeholder="207.27" class="fadm-input">
+          </div>
+          <div>
+            <div class="fadm-label">Kerosene SKO (Rs/L)</div>
+            <input id="fadm-kerosene" type="number" step="0.01" placeholder="257.67" class="fadm-input">
           </div>
           <div>
             <div class="fadm-label">LPG (Rs/kg)</div>
-            <input id="fadm-lpg" type="number" step="0.01" placeholder="279.34" class="fadm-input">
+            <input id="fadm-lpg" type="number" step="0.01" placeholder="294.08" class="fadm-input">
           </div>
         </div>
         <button onclick="fadmSave()" id="fadm-save-btn" class="fadm-btn">💾 Save Entry</button>
@@ -1709,6 +1713,7 @@ function openFuelAdmin(){
   var h = FUEL_HISTORY[0];
   document.getElementById('fadm-petrol').value = h.petrol;
   document.getElementById('fadm-diesel').value = h.diesel;
+  document.getElementById('fadm-ldo').value = h.ldo || '';
   document.getElementById('fadm-kerosene').value = h.kerosene || '';
   document.getElementById('fadm-lpg').value = h.lpg || '';
   fadmSwitchTab('add');
@@ -1781,7 +1786,7 @@ async function fadmDeleteEntry(idx){
       var h=FUEL_HISTORY[0];
       var d=new Date(h.effective||h.date);
       var yyyy=d.getFullYear(),mm=('0'+(d.getMonth()+1)).slice(-2),dd2=('0'+d.getDate()).slice(-2);
-      FUEL_FALLBACK={ petrol:h.petrol, diesel:h.diesel, kerosene:h.kerosene||177.59, lpg:h.lpg||294, effective:yyyy+'-'+mm+'-'+dd2 };
+      FUEL_FALLBACK={ petrol:h.petrol, diesel:h.diesel, ldo:h.ldo||null, kerosene:h.kerosene||null, lpg:h.lpg||null, effective:yyyy+'-'+mm+'-'+dd2 };
       renderFuel(FUEL_FALLBACK);
       renderFuelHistory();
     }
@@ -1822,6 +1827,7 @@ async function fadmVerify(){
 async function fadmSave(){
   var petrol   = parseFloat(document.getElementById('fadm-petrol').value);
   var diesel   = parseFloat(document.getElementById('fadm-diesel').value);
+  var ldo      = parseFloat(document.getElementById('fadm-ldo').value) || null;
   var kerosene = parseFloat(document.getElementById('fadm-kerosene').value) || null;
   var lpg      = parseFloat(document.getElementById('fadm-lpg').value) || null;
   var dateVal  = document.getElementById('fadm-date').value; // "2026-11-25"
@@ -1849,7 +1855,7 @@ async function fadmSave(){
     var resp = await fetch('/api/fuel-update', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Referer': window.location.href },
-      body: JSON.stringify({ petrol, diesel, kerosene: kerosene||177.59, lpg: lpg||294, effective: dateVal, source: 'manual' })
+      body: JSON.stringify({ petrol, diesel, ldo: ldo||null, kerosene: kerosene||null, lpg: lpg||null, effective: dateVal, source: 'manual' })
     });
     var result = await resp.json();
     if(!result.ok) throw new Error(result.error || 'Save failed');
@@ -1860,17 +1866,17 @@ async function fadmSave(){
     if(histData.ok && histData.history && histData.history.length) {
       FUEL_HISTORY = histData.history;
       var h0 = FUEL_HISTORY[0];
-      FUEL_FALLBACK = { petrol:h0.petrol, diesel:h0.diesel, kerosene:h0.kerosene||177.59, lpg:h0.lpg||294, effective:h0.effective };
+      FUEL_FALLBACK = { petrol:h0.petrol, diesel:h0.diesel, ldo:h0.ldo||null, kerosene:h0.kerosene||null, lpg:h0.lpg||null, effective:h0.effective };
     } else {
       // Fallback: update in-memory array if API unavailable
-      var newEntry = { date: dateStr, effective: dateVal, petrol, diesel, kerosene: kerosene||177.59, lpg: lpg||294 };
+      var newEntry = { date: dateStr, effective: dateVal, petrol, diesel, ldo: ldo||null, kerosene: kerosene||null, lpg: lpg||null };
       FUEL_HISTORY = FUEL_HISTORY.filter(function(h){ return h.effective !== dateVal && h.date !== dateStr; });
       var newTime = new Date(dateVal).getTime();
       var insertIdx = FUEL_HISTORY.findIndex(function(h){ return new Date(h.effective||h.date).getTime() < newTime; });
       if(insertIdx === -1) FUEL_HISTORY.push(newEntry);
       else FUEL_HISTORY.splice(insertIdx, 0, newEntry);
       var h0 = FUEL_HISTORY[0];
-      FUEL_FALLBACK = { petrol:h0.petrol, diesel:h0.diesel, kerosene:h0.kerosene||177.59, lpg:h0.lpg||294, effective:h0.effective||dateVal };
+      FUEL_FALLBACK = { petrol:h0.petrol, diesel:h0.diesel, ldo:h0.ldo||null, kerosene:h0.kerosene||null, lpg:h0.lpg||null, effective:h0.effective||dateVal };
     }
     renderFuel(FUEL_FALLBACK);
     renderFuelHistory();

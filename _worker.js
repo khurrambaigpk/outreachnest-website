@@ -2116,8 +2116,9 @@ export default {
         }
         const petrol   = strictFloat(body.petrol,   'petrol');
         const diesel   = strictFloat(body.diesel,   'diesel');
-        const kerosene = strictFloat(body.kerosene, 'kerosene');
-        const lpg      = strictFloat(body.lpg,      'lpg');
+        const ldo      = body.ldo      ? parseFloat(body.ldo)      : null;
+        const kerosene = body.kerosene ? parseFloat(body.kerosene) : null;
+        const lpg      = body.lpg      ? parseFloat(body.lpg)      : null;
 
         // Build human date "D Mon YYYY" for Sheet and history display
         const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2150,6 +2151,7 @@ export default {
               date:     humanDate,
               petrol,
               diesel,
+              ldo,
               kerosene,
               lpg
             }),
@@ -2177,7 +2179,7 @@ export default {
         }
 
         // ── Step 2: Sheet verified — now update KV cache ─────────────────
-        const kvData = { petrol, diesel, kerosene, lpg, effective, source,
+        const kvData = { petrol, diesel, ldo, kerosene, lpg, effective, source,
                          savedAt: Date.now(), manualUpdate: true };
         await env.LICENSE_KV.put('fuel_rates', JSON.stringify(kvData), { expirationTtl: 86400 * 15 });
 
@@ -2187,7 +2189,7 @@ export default {
         try {
           const rawHistory = await env.LICENSE_KV.get('fuel_history');
           let history = rawHistory ? JSON.parse(rawHistory) : [];
-          const newEntry = { date: humanDate, effective, petrol, diesel, kerosene, lpg };
+          const newEntry = { date: humanDate, effective, petrol, diesel, ldo, kerosene, lpg };
           history = history.filter(h => h.effective !== effective);
           const newTime = new Date(effective).getTime();
           const idx = history.findIndex(h => new Date(h.effective).getTime() < newTime);
@@ -2309,7 +2311,7 @@ export default {
                 }
               }
               return { date: r.date, effective, petrol: r.petrol, diesel: r.diesel,
-                       kerosene: r.kerosene, lpg: r.lpg };
+                       ldo: r.ldo || null, kerosene: r.kerosene, lpg: r.lpg };
             });
             // Refresh KV cache silently (best-effort — don't fail if this fails)
             env.LICENSE_KV.put('fuel_history', JSON.stringify(history), { expirationTtl: 86400 * 365 })
@@ -2370,6 +2372,7 @@ export default {
                 }
                 fuelResult = {
                   petrol: latest.petrol, diesel: latest.diesel,
+                  ldo: latest.ldo || null,
                   kerosene: latest.kerosene, lpg: latest.lpg,
                   effective: eff, source: 'sheet', manualUpdate: true, savedAt: Date.now()
                 };
@@ -2393,6 +2396,7 @@ export default {
                 if (latest.petrol > 200) {
                   fuelResult = {
                     petrol: latest.petrol, diesel: latest.diesel,
+                    ldo: latest.ldo || null,
                     kerosene: latest.kerosene, lpg: latest.lpg,
                     effective: latest.effective || '', source: 'kv-cache',
                     manualUpdate: true, savedAt: Date.now()

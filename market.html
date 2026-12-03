@@ -1753,10 +1753,13 @@ function fadmBuildDelList(){
   var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var html = FUEL_HISTORY.map(function(h,i){
     return '<div class="fadm-history-row">'
-      +'<div>'
+      +'<div style="font-size:11px">'
         +'<span style="color:#a3c4a8;font-weight:700">'+h.date+'</span>'
-        +' &nbsp; <span style="color:#fbbf24">₨'+h.petrol+'</span>'
-        +' <span style="color:#6b8f72">/ '+h.diesel+'</span>'
+        +' &nbsp; <span style="color:#fbbf24">P:'+h.petrol+'</span>'
+        +' <span style="color:#f87171">D:'+h.diesel+'</span>'
+        +(h.ldo      ? ' <span style="color:#d4a574">LDO:'+h.ldo+'</span>'      : '')
+        +(h.kerosene ? ' <span style="color:#60a5fa">K:'+h.kerosene+'</span>'   : '')
+        +(h.lpg      ? ' <span style="color:#fb923c">LPG:'+h.lpg+'</span>'      : '')
       +'</div>'
       +'<button onclick="fadmDeleteEntry('+i+')" style="background:#3a1a1a;color:#f87171;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">🗑️ Delete</button>'
     +'</div>';

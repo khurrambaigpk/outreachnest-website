@@ -547,10 +547,10 @@ function buildTicker(){
   // ── Row 2: Fuel ──
   var fuel = [];
   if(f.petrol)   fuel.push('🟡 Petrol <span class="tval neu">Rs'+fmt(f.petrol,0)+'/L</span>');
-  if(f.diesel)   fuel.push('🔴 Diesel <span class="tval neu">Rs'+fmt(f.diesel,0)+'/L</span>');
+  if(f.diesel)   fuel.push('🔴 HSD <span class="tval neu">Rs'+fmt(f.diesel,0)+'/L</span>');
+  if(f.ldo)      fuel.push('🟤 LDO <span class="tval neu">Rs'+fmt(f.ldo,2)+'/L</span>');
   if(f.kerosene) fuel.push('🔵 Kerosene <span class="tval neu">Rs'+fmt(f.kerosene,2)+'/L</span>');
   if(f.lpg)      fuel.push('🟠 LPG <span class="tval neu">Rs'+fmt(f.lpg,0)+'/kg</span>');
-  if(f.ldo)      fuel.push('🟤 LDO <span class="tval neu">Rs'+fmt(f.ldo,2)+'/L</span>');
   var h0=FUEL_HISTORY[0], h1=FUEL_HISTORY[1];
   if(h0&&h1){
     var pd=h0.petrol-h1.petrol, dd=h0.diesel-h1.diesel;
@@ -712,16 +712,16 @@ fetch('/api/fuel', {headers:{'Referer':window.location.href}})
 
 function renderFuel(d){
   var items=[
-    {key:'petrol',  icon:'🟡',name:'Petrol (MS)'},
-    {key:'diesel',  icon:'🔴',name:'Hi-Speed Diesel'},
-    {key:'kerosene',icon:'🔵',name:'Kerosene (SKO)'},
-    {key:'lpg',     icon:'🟠',name:'LPG (per kg)'},
-    {key:'ldo',     icon:'🟤',name:'Light Diesel (LDO)'},
+    {key:'petrol',  icon:'🟡',name:'Petrol (MS)',           unit:'/ litre'},
+    {key:'diesel',  icon:'🔴',name:'Hi-Speed Diesel (HSD)', unit:'/ litre'},
+    {key:'ldo',     icon:'🟤',name:'Light Diesel (LDO)',    unit:'/ litre'},
+    {key:'kerosene',icon:'🔵',name:'Kerosene (SKO)',        unit:'/ litre'},
+    {key:'lpg',     icon:'🟠',name:'LPG',                  unit:'/ kg'},
   ];
   var html='';
   items.forEach(function(item){
     var price=d[item.key]; if(!price) return;
-    var unit = item.key==='lpg' ? '/ kg' : '/ litre';
+    var unit = item.unit || '/ litre';
     if(item.key==='ldo' && !price) return; // hide if not in API response
     html+='<div class="row"><div class="row-label">'+item.icon+' '+item.name+'</div>'
       +'<div><span class="row-val">Rs'+fmt(price,2)+'</span><span class="row-unit">'+unit+'</span></div></div>';
@@ -833,11 +833,11 @@ function renderFuelHistory(){
     var rows = limit ? FUEL_HISTORY.slice(0,limit) : FUEL_HISTORY;
     var html = '<div style="display:grid;grid-template-columns:'+COLS+';font-size:10px;color:var(--muted);font-weight:600;padding:4px 0;border-bottom:1px solid var(--border);letter-spacing:.03em">'
              + '<span>Date</span>'
-             + '<span style="text-align:right">Petrol</span>'
-             + '<span style="text-align:right">Diesel</span>'
-             + '<span style="text-align:right">Kero</span>'
-             + '<span style="text-align:right">LPG/kg</span>'
-             + '<span style="text-align:right">LDO</span></div>';
+             + '<span style="text-align:right">Petrol<br>/Ltr</span>'
+             + '<span style="text-align:right">Diesel<br>/Ltr</span>'
+             + '<span style="text-align:right">LDO<br>/Ltr</span>'
+             + '<span style="text-align:right">Kero<br>/Ltr</span>'
+             + '<span style="text-align:right">LPG<br>/kg</span></div>';
     for(var i=0;i<rows.length;i++){
       var row   = rows[i];
       var older = FUEL_HISTORY[i+1] || null;
@@ -853,9 +853,9 @@ function renderFuelHistory(){
             + '</div>'
             + cellVal(row.petrol.toFixed(0), pb)
             + cellVal(row.diesel.toFixed(0), db)
+            + cellSmall(row.ldo ? row.ldo.toFixed(0) : '—', ldob)
             + cellSmall(row.kerosene.toFixed(0), kb)
             + cellSmall(row.lpg ? row.lpg.toFixed(0) : '—', lb)
-            + cellSmall(row.ldo ? row.ldo.toFixed(0) : '—', ldob)
             + '</div>';
     }
     return html;

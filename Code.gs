@@ -13,7 +13,7 @@ var MONTHS    = ['Jan','Feb','Mar','Apr','May','Jun',
 
 // ── Solar config ─────────────────────────────────────────────────────
 var SOLAR_SHEET_ID = '19YkxmNTe3xK3wgCL3g5YFTUV3nPy1dfw5ptdm-0bxNA';
-var SOLAR_TAB_NAME = 'Sheet1';
+var SOLAR_TAB_NAME = 'Solar Prices';
 
 // ════════════════════════════════════════════════════════════════════
 // SHARED HELPERS

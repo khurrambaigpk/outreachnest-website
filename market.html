@@ -1626,6 +1626,7 @@ var SOLAR={
       <!-- Tabs: Add / Delete -->
       <div class="fadm-tabs">
         <button class="fadm-tab active" id="fadm-tab-add" onclick="fadmSwitchTab('add')">➕ Add</button>
+        <button class="fadm-tab" id="fadm-tab-edit" onclick="fadmSwitchTab('edit')">✏️ Edit</button>
         <button class="fadm-tab" id="fadm-tab-del" onclick="fadmSwitchTab('del')">🗑️ Delete</button>
         <button class="fadm-tab" id="fadm-tab-pwd" onclick="fadmSwitchTab('pwd')">🔑 Password</button>
       </div>
@@ -1661,6 +1662,42 @@ var SOLAR={
         <button onclick="fadmSave()" id="fadm-save-btn" class="fadm-btn">💾 Save Entry</button>
         <div id="fadm-status" style="margin-top:10px;font-size:12px;text-align:center"></div>
         <a href="https://docs.google.com/spreadsheets/d/15Qzjr9tgA5gYz3QnHBuhEJPp9VGyu6hgNaG1pV7m2fk/edit" target="_blank" rel="noopener" class="fadm-btn" style="display:block;margin-top:10px;text-align:center;text-decoration:none;background:#0f3460;color:#60a5fa;padding:12px;border-radius:10px;font-size:14px;font-weight:700;">📊 Open Google Sheet</a>
+      </div>
+
+      <!-- TAB: EDIT -->
+      <div id="fadm-pane-edit" style="display:none">
+        <div style="font-size:12px;color:#7a9e7a;margin-bottom:12px">Entry select karo phir edit karo:</div>
+        <div id="fadm-edit-list" style="max-height:180px;overflow-y:auto;margin-bottom:12px"></div>
+        <div id="fadm-edit-form" style="display:none">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+            <div>
+              <div class="fadm-label">Date</div>
+              <input id="fadm-edit-date-display" class="fadm-input" readonly style="background:#0f1a14;color:#7a9e7a">
+            </div>
+            <div>
+              <div class="fadm-label">Petrol (Rs/L) *</div>
+              <input id="fadm-edit-petrol" type="number" step="0.01" class="fadm-input">
+            </div>
+            <div>
+              <div class="fadm-label">HSD Diesel (Rs/L) *</div>
+              <input id="fadm-edit-diesel" type="number" step="0.01" class="fadm-input">
+            </div>
+            <div>
+              <div class="fadm-label">LDO (Rs/L)</div>
+              <input id="fadm-edit-ldo" type="number" step="0.01" class="fadm-input">
+            </div>
+            <div>
+              <div class="fadm-label">Kerosene SKO (Rs/L)</div>
+              <input id="fadm-edit-kerosene" type="number" step="0.01" class="fadm-input">
+            </div>
+            <div>
+              <div class="fadm-label">LPG (Rs/kg)</div>
+              <input id="fadm-edit-lpg" type="number" step="0.01" class="fadm-input">
+            </div>
+          </div>
+          <button onclick="fadmSaveEdit()" class="fadm-btn">💾 Save Changes</button>
+          <div id="fadm-edit-status" style="margin-top:10px;font-size:12px;text-align:center"></div>
+        </div>
       </div>
 
       <!-- TAB: DELETE -->
@@ -1720,17 +1757,24 @@ function openFuelAdmin(){
   var ov=document.getElementById('fuel-admin-overlay');
   ov.style.display='flex';
   setTimeout(function(){ (fadmUnlocked ? document.getElementById('fadm-petrol') : document.getElementById('fadm-pass')).focus(); },100);
+  // Auto-close after 5 minutes
+  clearTimeout(window._fadmAutoClose);
+  window._fadmAutoClose = setTimeout(function(){
+    closeFuelAdmin();
+  }, 5 * 60 * 1000);
 }
 
 function closeFuelAdmin(){
+  clearTimeout(window._fadmAutoClose);
   document.getElementById('fuel-admin-overlay').style.display='none';
 }
 
 function fadmSwitchTab(tab){
-  ['add','del','pwd'].forEach(function(t){
+  ['add','edit','del','pwd'].forEach(function(t){
     document.getElementById('fadm-tab-'+t).classList.toggle('active', tab===t);
     document.getElementById('fadm-pane-'+t).style.display = tab===t ? 'block' : 'none';
   });
+  if(tab==='edit') fadmBuildEditList();
   if(tab==='del') fadmBuildDelList();
   if(tab==='pwd'){ document.getElementById('fadm-pwd-new').value=''; document.getElementById('fadm-pwd-confirm').value=''; document.getElementById('fadm-pwd-status').textContent=''; }
 }
@@ -1747,6 +1791,77 @@ async function fadmChangePass(){
   st.innerHTML='<span style="color:#4ade80">✅ Password change ho gaya! Yaad rakhein: <strong>'+np+'</strong></span>';
   document.getElementById('fadm-pwd-new').value='';
   document.getElementById('fadm-pwd-confirm').value='';
+}
+
+function fadmBuildEditList(){
+  var html = FUEL_HISTORY.map(function(h,i){
+    return '<div class="fadm-history-row" onclick="fadmLoadEdit('+i+')" style="cursor:pointer">'
+      +'<div style="font-size:11px">'
+        +'<span style="color:#a3c4a8;font-weight:700">'+h.date+'</span>'
+        +' &nbsp;<span style="color:#fbbf24">P:'+h.petrol+'</span>'
+        +' <span style="color:#f87171">D:'+h.diesel+'</span>'
+        +(h.ldo      ? ' <span style="color:#d4a574">LDO:'+h.ldo+'</span>'    : '')
+        +(h.kerosene ? ' <span style="color:#60a5fa">K:'+h.kerosene+'</span>' : '')
+        +(h.lpg      ? ' <span style="color:#fb923c">LPG:'+h.lpg+'</span>'    : '')
+      +'</div>'
+      +'<span style="color:#4ade80;font-size:11px">✏️</span>'
+    +'</div>';
+  }).join('');
+  document.getElementById('fadm-edit-list').innerHTML = html || '<div style="color:#6b8f72;font-size:12px">No entries</div>';
+  document.getElementById('fadm-edit-form').style.display = 'none';
+  document.getElementById('fadm-edit-status').textContent = '';
+}
+
+var _fadmEditIdx = -1;
+function fadmLoadEdit(idx){
+  var h = FUEL_HISTORY[idx];
+  _fadmEditIdx = idx;
+  document.getElementById('fadm-edit-date-display').value = h.date;
+  document.getElementById('fadm-edit-petrol').value  = h.petrol  || '';
+  document.getElementById('fadm-edit-diesel').value  = h.diesel  || '';
+  document.getElementById('fadm-edit-ldo').value     = h.ldo     || '';
+  document.getElementById('fadm-edit-kerosene').value= h.kerosene|| '';
+  document.getElementById('fadm-edit-lpg').value     = h.lpg     || '';
+  document.getElementById('fadm-edit-form').style.display = 'block';
+  document.getElementById('fadm-edit-status').textContent = '';
+}
+
+async function fadmSaveEdit(){
+  if(_fadmEditIdx < 0) return;
+  var h        = FUEL_HISTORY[_fadmEditIdx];
+  var petrol   = parseFloat(document.getElementById('fadm-edit-petrol').value);
+  var diesel   = parseFloat(document.getElementById('fadm-edit-diesel').value);
+  var ldo      = parseFloat(document.getElementById('fadm-edit-ldo').value)      || null;
+  var kerosene = parseFloat(document.getElementById('fadm-edit-kerosene').value) || null;
+  var lpg      = parseFloat(document.getElementById('fadm-edit-lpg').value)      || null;
+  var st = document.getElementById('fadm-edit-status');
+  if(!petrol||!diesel||petrol<100||diesel<100){
+    st.innerHTML='<span style="color:#f87171">⚠️ Petrol aur Diesel zaroori hain</span>'; return;
+  }
+  // Convert display date to YYYY-MM-DD for API
+  var months={'Jan':'01','Feb':'02','Mar':'03','Apr':'04','May':'05','Jun':'06',
+              'Jul':'07','Aug':'08','Sep':'09','Oct':'10','Nov':'11','Dec':'12'};
+  var dp = h.date.split(' ');
+  var dateVal = dp[2]+'-'+months[dp[1]]+'-'+(dp[0].length===1?'0':'')+dp[0];
+  st.innerHTML='<span style="color:#facc15">⏳ Saving...</span>';
+  try{
+    var secret = FADM_PASS_HASH;
+    var resp = await fetch('/api/fuel-update',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({secret, petrol, diesel, ldo:ldo||null, kerosene:kerosene||null, lpg:lpg||null, effective:dateVal, source:'manual', date:h.date})
+    });
+    var data = await resp.json();
+    if(data.ok){
+      FUEL_HISTORY[_fadmEditIdx] = Object.assign({}, h, {petrol, diesel, ldo:ldo||null, kerosene:kerosene||null, lpg:lpg||null});
+      st.innerHTML='<span style="color:#4ade80">✅ Saved! Page reload hoga...</span>';
+      setTimeout(function(){ location.reload(); }, 1200);
+    } else {
+      st.innerHTML='<span style="color:#f87171">❌ '+(data.error||'Error')+'</span>';
+    }
+  } catch(e){
+    st.innerHTML='<span style="color:#f87171">❌ Network error</span>';
+  }
 }
 
 function fadmBuildDelList(){

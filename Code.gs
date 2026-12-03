@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 var SHEET_ID = '15Qzjr9tgA5gYz3QnHBuhEJPp9VGyu6hgNaG1pV7m2fk';
-var TAB_NAME = 'Fuel Prices';
+var TAB_NAME = 'Sheet1';
 var MONTHS   = ['Jan','Feb','Mar','Apr','May','Jun',
                 'Jul','Aug','Sep','Oct','Nov','Dec'];
 

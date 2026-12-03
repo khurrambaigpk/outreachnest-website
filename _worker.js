@@ -2347,31 +2347,63 @@ export default {
       try {
         let fuelResult = null;
 
-        // ── Step 1: Check fuel_history KV (Sheet-primary, always up to date) ──
-        // Use first entry of fuel_history as current price — always Sheet-synced
-        try {
-          const histVal = await env.LICENSE_KV.get('fuel_history');
-          if (histVal) {
-            const hist = JSON.parse(histVal);
-            if (Array.isArray(hist) && hist.length > 0) {
-              const latest = hist[0];
+        // ── Step 1: Try Google Sheet via Apps Script (PRIMARY — always authoritative) ──
+        const appsScriptUrlF = env.APPS_SCRIPT_URL;
+        if (appsScriptUrlF) {
+          try {
+            const sheetResp = await fetch(appsScriptUrlF, {
+              method: 'GET',
+              signal: AbortSignal.timeout(8000)
+            });
+            const sheetText = await sheetResp.text();
+            const sheetData = JSON.parse(sheetText);
+            if (sheetData.ok && Array.isArray(sheetData.history) && sheetData.history.length > 0) {
+              const latest = sheetData.history[0];
               if (latest.petrol > 200) {
+                // Build effective date from date string "1 Dec 2026" -> "2026-12-01"
+                const MONTHS2 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                const dp = (latest.date||'').split(' ');
+                let eff = latest.effective || '';
+                if (!eff && dp.length === 3) {
+                  const mo = MONTHS2.indexOf(dp[1]);
+                  if (mo !== -1) eff = dp[2]+'-'+('0'+(mo+1)).slice(-2)+'-'+('0'+parseInt(dp[0])).slice(-2);
+                }
                 fuelResult = {
-                  petrol:   latest.petrol,
-                  diesel:   latest.diesel,
-                  kerosene: latest.kerosene,
-                  lpg:      latest.lpg,
-                  effective: latest.effective || '',
-                  source:   'sheet',
-                  manualUpdate: true,
-                  savedAt:  Date.now()
+                  petrol: latest.petrol, diesel: latest.diesel,
+                  kerosene: latest.kerosene, lpg: latest.lpg,
+                  effective: eff, source: 'sheet', manualUpdate: true, savedAt: Date.now()
                 };
+                // Sync KV with fresh Sheet data
+                try {
+                  await env.LICENSE_KV.put('fuel_history', JSON.stringify(sheetData.history), { expirationTtl: 86400 * 365 });
+                } catch(kvSyncErr) {}
               }
             }
-          }
-        } catch(eKv) {}
+          } catch(sheetErr) { /* fall through to KV */ }
+        }
 
-        // ── Step 2: If KV empty, try live scrape ─────────────────────────────
+        // ── Step 1b: KV fallback if Sheet unavailable ─────────────────────────
+        if (!fuelResult) {
+          try {
+            const histVal = await env.LICENSE_KV.get('fuel_history');
+            if (histVal) {
+              const hist = JSON.parse(histVal);
+              if (Array.isArray(hist) && hist.length > 0) {
+                const latest = hist[0];
+                if (latest.petrol > 200) {
+                  fuelResult = {
+                    petrol: latest.petrol, diesel: latest.diesel,
+                    kerosene: latest.kerosene, lpg: latest.lpg,
+                    effective: latest.effective || '', source: 'kv-cache',
+                    manualUpdate: true, savedAt: Date.now()
+                  };
+                }
+              }
+            }
+          } catch(eKv) {}
+        }
+
+        // ── Step 2: If Sheet+KV both empty, try live scrape ──────────────────
         // Helper: parse price+date from scraped HTML
         function parseFuelHtml(html) {
           const petrolM  = html.match(/[Pp]etrol[^<]{0,200}Rs\.?\s*(\d{3}(?:\.\d{1,2})?)/i)

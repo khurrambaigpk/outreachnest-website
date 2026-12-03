@@ -451,6 +451,62 @@ function doGet(e) {
 // ONE-TIME UTILITY
 // ════════════════════════════════════════════════════════════════════
 
+/**
+ * ONE-TIME FIX: Swap D and E columns back to correct order.
+ * After reorderColumns ran, D=LDO and E=Kerosene but the actual
+ * data values were not swapped correctly. This reads each row,
+ * treats current D as kerosene and E as ldo (the wrong state),
+ * and writes them back correctly: D=ldo, E=kerosene.
+ * Run ONCE from Apps Script editor then delete or ignore.
+ */
+function fixLdoKeroseneSwap() {
+  var sheet = getSheet_();
+  var last = sheet.getLastRow();
+  if (last < 2) { Logger.log('No data rows.'); return; }
+
+  // Reference correct values from FUEL_HISTORY hardcoded in market.html
+  // Key: date string -> { ldo, kerosene, lpg }
+  var CORRECT = {
+    '3 Dec 2026':  { ldo: 207.27, kerosene: 257.67, lpg: 294.08 },
+    '1 Dec 2026':  { ldo: 207.27, kerosene: 257.67, lpg: 294.08 },
+    '28 Nov 2026': { ldo: 207.27, kerosene: 257.67, lpg: 294.08 },
+    '27 Nov 2026': { ldo: 220.28, kerosene: 273.22, lpg: 294.08 },
+    '26 Nov 2026': { ldo: 220.28, kerosene: 273.22, lpg: 294.08 },
+    '25 Nov 2026': { ldo: 220.28, kerosene: 273.22, lpg: 294.08 },
+    '24 Nov 2026': { ldo: 220.28, kerosene: 273.22, lpg: 294.08 },
+    '21 Nov 2026': { ldo: 220.28, kerosene: 273.22, lpg: 294.08 },
+    '20 Nov 2026': { ldo: 231.72, kerosene: 283.64, lpg: 294.08 },
+    '19 Nov 2026': { ldo: 231.72, kerosene: 283.64, lpg: 294.08 },
+    '18 Nov 2026': { ldo: 231.72, kerosene: 283.64, lpg: 294.08 },
+    '17 Nov 2026': { ldo: 231.72, kerosene: 283.64, lpg: 294.08 },
+    '14 Nov 2026': { ldo: 231.72, kerosene: 308.52, lpg: 294.08 },
+    '13 Nov 2026': { ldo: 251.37, kerosene: 308.52, lpg: 294.08 },
+    '12 Nov 2026': { ldo: 251.37, kerosene: 308.52, lpg: 294.08 },
+    '11 Nov 2026': { ldo: 251.37, kerosene: 323.67, lpg: 294.08 },
+    '7 Nov 2026':  { ldo: 267.46, kerosene: 323.67, lpg: 294.08 },
+    '6 Nov 2026':  { ldo: 267.46, kerosene: 323.67, lpg: 294.08 },
+    '5 Nov 2026':  { ldo: 267.46, kerosene: 323.67, lpg: 294.08 },
+    '4 Nov 2026':  { ldo: 267.46, kerosene: 323.67, lpg: 294.08 },
+    '3 Nov 2026':  { ldo: 267.46, kerosene: 323.67, lpg: 294.08 },
+    '31 Oct 2026': { ldo: 267.46, kerosene: 323.67, lpg: 279.34 },
+  };
+
+  var fixed = 0, skipped = 0;
+  for (var i = 2; i <= last; i++) {
+    var row = sheet.getRange(i, 1, 1, 6).getValues()[0];
+    var dateStr = String(row[0]).trim();
+    if (!dateStr) continue;
+    var c = CORRECT[dateStr];
+    if (!c) { Logger.log('Row ' + i + ': no correct data for "' + dateStr + '" — skipped'); skipped++; continue; }
+    // Write D=ldo(col4), E=kerosene(col5), F=lpg(col6)
+    sheet.getRange(i, 4, 1, 3).setValues([[c.ldo, c.kerosene, c.lpg]]);
+    Logger.log('Row ' + i + ' (' + dateStr + '): ldo=' + c.ldo + ' kerosene=' + c.kerosene + ' lpg=' + c.lpg);
+    fixed++;
+  }
+  SpreadsheetApp.flush();
+  Logger.log('Done. Fixed: ' + fixed + ', Skipped: ' + skipped);
+}
+
 function fixAllDateFormats() {
   var sheet = getSheet_();
   var last = sheet.getLastRow();

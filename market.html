@@ -720,9 +720,10 @@ function renderFuel(d){
   ];
   var html='';
   items.forEach(function(item){
-    var price=d[item.key]; if(!price) return;
+    var price=d[item.key];
     var unit = item.unit || '/ litre';
-    if(item.key==='ldo' && !price) return; // hide if not in API response
+    if(!price && item.key!=='ldo') return;
+    if(item.key==='ldo' && !price) return;
     html+='<div class="row"><div class="row-label">'+item.icon+' '+item.name+'</div>'
       +'<div><span class="row-val">Rs'+fmt(price,2)+'</span><span class="row-unit">'+unit+'</span></div></div>';
   });

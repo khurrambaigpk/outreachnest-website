@@ -107,15 +107,17 @@ function validPrice_(v, name) {
 function readAllRows_(sheet) {
   var last = sheet.getLastRow();
   if (last < 2) return { rows: [], invalid: [], allDates: [] };
-  var data = sheet.getRange(2, 1, last - 1, 5).getValues();
+  var data = sheet.getRange(2, 1, last - 1, 6).getValues();
   var rows = [], invalid = [], allDates = [];
   for (var i = 0; i < data.length; i++) {
     var r       = data[i];
     var dateStr = normalizeCellDate_(r[0]);
     if (!dateStr) continue;
     allDates.push({ sheetRow: i + 2, date: dateStr });
-    var p = parseFloat(r[1]), d = parseFloat(r[2]),
-        k = parseFloat(r[3]), l = parseFloat(r[4]);
+    // Cols: A=date, B=petrol, C=diesel, D=kerosene, E=lpg, F=ldo
+    var p  = parseFloat(r[1]), d  = parseFloat(r[2]),
+        k  = parseFloat(r[3]), l  = parseFloat(r[4]),
+        ld = r[5] !== '' && r[5] !== null && r[5] !== undefined ? parseFloat(r[5]) : null;
     var priceStrings = [r[1], r[2], r[3], r[4]];
     var hasNonNumeric = priceStrings.some(function(pv) {
       if (typeof pv === 'number') return !isFinite(pv);
@@ -123,10 +125,10 @@ function readAllRows_(sheet) {
       return ps !== '' && !/^\d+(\.\d+)?$/.test(ps);
     });
     if (isNaN(p) || isNaN(d) || isNaN(k) || isNaN(l) || hasNonNumeric) {
-      invalid.push({ sheetRow: i+2, date: dateStr, reason: 'non-numeric or malformed price(s)', raw: [r[1],r[2],r[3],r[4]] });
+      invalid.push({ sheetRow: i+2, date: dateStr, reason: 'non-numeric or malformed price(s)', raw: [r[1],r[2],r[3],r[4],r[5]] });
       continue;
     }
-    rows.push({ sheetRow: i+2, date: dateStr, petrol: p, diesel: d, kerosene: k, lpg: l });
+    rows.push({ sheetRow: i+2, date: dateStr, petrol: p, diesel: d, kerosene: k, lpg: l, ldo: ld });
   }
   return { rows: rows, invalid: invalid, allDates: allDates };
 }
@@ -334,8 +336,9 @@ function doPost(e) {
     var date     = validDate_(body.date);
     var petrol   = validPrice_(body.petrol,   'petrol');
     var diesel   = validPrice_(body.diesel,   'diesel');
-    var kerosene = validPrice_(body.kerosene, 'kerosene');
-    var lpg      = validPrice_(body.lpg,      'lpg');
+    var kerosene = body.kerosene ? validPrice_(body.kerosene, 'kerosene') : null;
+    var lpg      = body.lpg      ? validPrice_(body.lpg,      'lpg')      : null;
+    var ldo      = body.ldo      ? parseFloat(body.ldo)                   : null;
 
     var sheet   = getSheet_();
     var readRes = readAllRows_(sheet);
@@ -348,18 +351,18 @@ function doPost(e) {
     }
 
     var existingValidRows = readRes.rows.filter(function(r) { return r.date === date; });
-    var newRow = [date, petrol, diesel, kerosene, lpg];
+    var newRow = [date, petrol, diesel, kerosene, lpg, ldo !== null ? ldo : ''];
     var action, sheetRow;
 
     if (existingValidRows.length === 1) {
-      var rng1 = sheet.getRange(existingValidRows[0].sheetRow, 1, 1, 5);
+      var rng1 = sheet.getRange(existingValidRows[0].sheetRow, 1, 1, 6);
       rng1.getCell(1,1).setNumberFormat('@STRING@');
       rng1.setValues([newRow]);
       action   = 'updated';
       sheetRow = existingValidRows[0].sheetRow;
     } else {
       sheet.insertRowBefore(2);
-      var rng2 = sheet.getRange(2, 1, 1, 5);
+      var rng2 = sheet.getRange(2, 1, 1, 6);
       rng2.getCell(1,1).setNumberFormat('@STRING@');
       rng2.setValues([newRow]);
       action   = 'inserted';
@@ -367,23 +370,24 @@ function doPost(e) {
     }
 
     SpreadsheetApp.flush();
-    var saved    = sheet.getRange(sheetRow, 1, 1, 5).getValues()[0];
+    var saved    = sheet.getRange(sheetRow, 1, 1, 6).getValues()[0];
     var sDate    = normalizeCellDate_(saved[0]);
     var sP       = parseFloat(saved[1]);
     var sD       = parseFloat(saved[2]);
-    var sK       = parseFloat(saved[3]);
-    var sL       = parseFloat(saved[4]);
+    var sK       = saved[3] !== '' ? parseFloat(saved[3]) : null;
+    var sL       = saved[4] !== '' ? parseFloat(saved[4]) : null;
+    var sLdo     = saved[5] !== '' ? parseFloat(saved[5]) : null;
     var mismatch = [];
-    if (sDate !== date)                   mismatch.push('date');
-    if (Math.abs(sP-petrol)   > 0.001)   mismatch.push('petrol');
-    if (Math.abs(sD-diesel)   > 0.001)   mismatch.push('diesel');
-    if (Math.abs(sK-kerosene) > 0.001)   mismatch.push('kerosene');
-    if (Math.abs(sL-lpg)      > 0.001)   mismatch.push('lpg');
+    if (sDate !== date)                               mismatch.push('date');
+    if (Math.abs(sP-petrol)   > 0.001)               mismatch.push('petrol');
+    if (Math.abs(sD-diesel)   > 0.001)               mismatch.push('diesel');
+    if (kerosene && sK && Math.abs(sK-kerosene) > 0.001) mismatch.push('kerosene');
+    if (lpg      && sL && Math.abs(sL-lpg)      > 0.001) mismatch.push('lpg');
     if (mismatch.length > 0)
       return jsonOut_({ ok: false, error: 'Write verification failed: ' + mismatch.join(', ') });
 
     return jsonOut_({ ok: true, action: action, sheetRow: sheetRow,
-                      written: { date: sDate, petrol: sP, diesel: sD, kerosene: sK, lpg: sL } });
+                      written: { date: sDate, petrol: sP, diesel: sD, kerosene: sK, lpg: sL, ldo: sLdo } });
 
   } catch (err) {
     return jsonOut_({ ok: false, error: err.message });
@@ -428,7 +432,7 @@ function doGet(e) {
       seen[r.date] = true;
     });
     var history = rows.map(function(r) {
-      return { date: r.date, petrol: r.petrol, diesel: r.diesel, kerosene: r.kerosene, lpg: r.lpg };
+      return { date: r.date, petrol: r.petrol, diesel: r.diesel, kerosene: r.kerosene, lpg: r.lpg, ldo: r.ldo || null };
     });
     var resp = { ok: true, count: history.length, history: history };
     if (readRes.invalid.length > 0) resp.invalidRows    = readRes.invalid;

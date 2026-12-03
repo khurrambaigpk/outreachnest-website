@@ -1757,11 +1757,16 @@ function openFuelAdmin(){
   var ov=document.getElementById('fuel-admin-overlay');
   ov.style.display='flex';
   setTimeout(function(){ (fadmUnlocked ? document.getElementById('fadm-petrol') : document.getElementById('fadm-pass')).focus(); },100);
-  // Auto-close after 5 minutes
+  // Auto-close after 10 minutes of NO activity
+  fadmResetTimer();
+  document.getElementById('fuel-admin-overlay').addEventListener('mousemove', fadmResetTimer);
+  document.getElementById('fuel-admin-overlay').addEventListener('keydown', fadmResetTimer);
+  document.getElementById('fuel-admin-overlay').addEventListener('click', fadmResetTimer);
+}
+
+function fadmResetTimer(){
   clearTimeout(window._fadmAutoClose);
-  window._fadmAutoClose = setTimeout(function(){
-    closeFuelAdmin();
-  }, 5 * 60 * 1000);
+  window._fadmAutoClose = setTimeout(function(){ closeFuelAdmin(); }, 10 * 60 * 1000);
 }
 
 function closeFuelAdmin(){

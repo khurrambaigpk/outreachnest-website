@@ -2288,18 +2288,26 @@ export default {
       try {
         let fuelResult = null;
 
-        // ── Step 1: Check KV cache (populated by cron every 1h) ──────────────
-        // Only use KV if it has REAL API data (not ogra-cached fallback)
+        // ── Step 1: Check fuel_history KV (Sheet-primary, always up to date) ──
+        // Use first entry of fuel_history as current price — always Sheet-synced
         try {
-          const kvVal = await env.LICENSE_KV.get('fuel_rates');
-          if (kvVal) {
-            const kvData = JSON.parse(kvVal);
-            const kvAge = kvData && kvData.savedAt ? (Date.now() - kvData.savedAt) : Infinity;
-            const isRealData = kvData && kvData.source && kvData.source !== 'ogra-cached';
-            // Manual updates are trusted for 15 days; cron data is trusted for 2h
-            const maxAge = kvData && kvData.manualUpdate ? 86400000 * 15 : 7200000;
-            if (isRealData && kvData.petrol > 200 && kvAge < maxAge) {
-              fuelResult = kvData;
+          const histVal = await env.LICENSE_KV.get('fuel_history');
+          if (histVal) {
+            const hist = JSON.parse(histVal);
+            if (Array.isArray(hist) && hist.length > 0) {
+              const latest = hist[0];
+              if (latest.petrol > 200) {
+                fuelResult = {
+                  petrol:   latest.petrol,
+                  diesel:   latest.diesel,
+                  kerosene: latest.kerosene,
+                  lpg:      latest.lpg,
+                  effective: latest.effective || '',
+                  source:   'sheet',
+                  manualUpdate: true,
+                  savedAt:  Date.now()
+                };
+              }
             }
           }
         } catch(eKv) {}

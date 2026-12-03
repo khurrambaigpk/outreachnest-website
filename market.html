@@ -316,7 +316,7 @@ footer a{color:#4a7a6a;text-decoration:none}
     </div>
   </div>
   <div class="ticker-bar">
-    <div class="ticker-label lbl-solar">☀️ Solar <span id="solar-live-dot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#6b8f72;margin-left:4px;vertical-align:middle;transition:background .4s"></span></div>
+    <div class="ticker-label lbl-solar">☀️ Solar <span id="solar-live-dot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#6b8f72;margin-left:4px;vertical-align:middle;transition:background .4s"></span> <a href="#" onclick="openSolarAdmin();return false;" title="Update solar prices" style="background:none;border:none;cursor:pointer;font-size:11px;color:#a16207;padding:1px 4px;border-radius:4px;opacity:0.5;transition:.2s;text-decoration:none;vertical-align:middle" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">✏️</a></div>
     <div class="ticker-scroll">
       <div class="ticker-track" id="ticker-solar"><span class="ticker-item">⏳ Loading…</span></div>
     </div>
@@ -1880,6 +1880,256 @@ async function fadmSave(){
 // Close on overlay click
 document.getElementById('fuel-admin-overlay').addEventListener('click', function(e){
   if(e.target===this) closeFuelAdmin();
+});
+
+</script>
+
+<!-- ══ SOLAR ADMIN MODAL ══════════════════════════════════════════════ -->
+<div id="solar-admin-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;align-items:flex-start;justify-content:center;padding-top:40px;overflow-y:auto">
+  <div class="fadm-box" style="border-color:#3a3010">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <div style="font-size:15px;font-weight:700;color:#f59e0b">☀️ Solar Price Manager</div>
+      <button onclick="closeSolarAdmin()" style="background:none;border:none;color:#6b8f72;cursor:pointer;font-size:22px;line-height:1">✕</button>
+    </div>
+
+    <!-- Password step -->
+    <div id="sadm-step1">
+      <div class="fadm-label" style="margin-bottom:8px">Admin Password</div>
+      <input id="sadm-pass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')sadmVerify()" class="fadm-input" style="margin-bottom:10px">
+      <button onclick="sadmVerify()" class="fadm-btn" style="background:#3a2d10;color:#f59e0b">Continue →</button>
+      <div id="sadm-err" style="color:#f87171;font-size:12px;margin-top:8px;display:none">❌ Wrong password</div>
+    </div>
+
+    <!-- Main panel -->
+    <div id="sadm-step2" style="display:none">
+      <div class="fadm-tabs">
+        <button class="fadm-tab active" id="sadm-tab-add" onclick="sadmSwitchTab('add')">➕ Add / Update</button>
+        <button class="fadm-tab" id="sadm-tab-del" onclick="sadmSwitchTab('del')">🗑️ Delete</button>
+      </div>
+
+      <!-- TAB: ADD / UPDATE -->
+      <div id="sadm-pane-add">
+        <div style="margin-bottom:12px">
+          <div class="fadm-label">Category *</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px" id="sadm-cat-btns">
+            <button onclick="sadmSetCat('Panels')"    class="sadm-cat-btn" data-cat="Panels">🌞 Panels</button>
+            <button onclick="sadmSetCat('Inverters')" class="sadm-cat-btn" data-cat="Inverters">⚡ Inverters</button>
+            <button onclick="sadmSetCat('Batteries')" class="sadm-cat-btn" data-cat="Batteries">🔋 Batteries</button>
+            <button onclick="sadmSetCat('custom')"    class="sadm-cat-btn" data-cat="custom">✏️ Custom</button>
+          </div>
+          <input id="sadm-cat" type="text" placeholder="Category name" class="fadm-input" style="display:none">
+        </div>
+        <div style="margin-bottom:12px">
+          <div class="fadm-label">Item Name *</div>
+          <input id="sadm-name" type="text" placeholder="e.g. Longi 550W Mono PERC" class="fadm-input">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+          <div>
+            <div class="fadm-label">Price (Rs.) *</div>
+            <input id="sadm-price" type="number" step="1" placeholder="28500" class="fadm-input">
+          </div>
+          <div>
+            <div class="fadm-label">Unit</div>
+            <input id="sadm-unit" type="text" placeholder="per panel" class="fadm-input">
+          </div>
+        </div>
+        <button onclick="sadmSave()" id="sadm-save-btn" class="fadm-btn" style="background:#3a2d10;color:#f59e0b">💾 Save to Sheet</button>
+        <div id="sadm-status" style="margin-top:10px;font-size:12px;text-align:center"></div>
+        <a href="https://docs.google.com/spreadsheets/d/19YkxmNTe3xK3wgCL3g5YFTUV3nPy1dfw5ptdm-0bxNA/edit" target="_blank" rel="noopener" class="fadm-btn" style="display:block;margin-top:10px;text-align:center;text-decoration:none;background:#0f3460;color:#60a5fa;padding:12px;border-radius:10px;font-size:14px;font-weight:700;">📊 Open Solar Sheet</a>
+      </div>
+
+      <!-- TAB: DELETE -->
+      <div id="sadm-pane-del" style="display:none">
+        <div style="font-size:12px;color:#7a9e7a;margin-bottom:12px">Sheet se item select karke delete karo:</div>
+        <div id="sadm-del-list" style="max-height:340px;overflow-y:auto"></div>
+        <div id="sadm-del-status" style="margin-top:10px;font-size:12px;text-align:center"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+#solar-admin-overlay .fadm-box{border-color:#3a3010}
+.sadm-cat-btn{background:#1a1a0d;color:#a16207;border:1px solid #3a3010;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s}
+.sadm-cat-btn.active,.sadm-cat-btn:hover{background:#3a2d10;color:#f59e0b;border-color:#f59e0b}
+.sadm-item-row{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:4px;background:#111f16;font-size:12px}
+.sadm-item-row:hover{background:#1a1a0d}
+.sadm-cat-header{font-size:10px;font-weight:700;color:#a16207;text-transform:uppercase;letter-spacing:.06em;padding:8px 0 4px}
+</style>
+
+<script>
+// ── Solar Admin Modal ────────────────────────────────────────────────
+var sadmUnlocked = false;
+var sadmCurrentCat = 'Panels';
+
+function openSolarAdmin(){
+  document.getElementById('sadm-step2').style.display = sadmUnlocked ? 'block' : 'none';
+  document.getElementById('sadm-step1').style.display = sadmUnlocked ? 'none' : 'block';
+  document.getElementById('sadm-err').style.display='none';
+  document.getElementById('sadm-pass').value='';
+  document.getElementById('sadm-status').innerHTML='';
+  sadmSetCat('Panels');
+  document.getElementById('sadm-name').value='';
+  document.getElementById('sadm-price').value='';
+  document.getElementById('sadm-unit').value='per unit';
+  sadmSwitchTab('add');
+  var ov=document.getElementById('solar-admin-overlay');
+  ov.style.display='flex';
+  setTimeout(function(){ (sadmUnlocked ? document.getElementById('sadm-name') : document.getElementById('sadm-pass')).focus(); },100);
+}
+
+function closeSolarAdmin(){
+  document.getElementById('solar-admin-overlay').style.display='none';
+}
+
+function sadmSetCat(cat){
+  sadmCurrentCat = cat;
+  document.querySelectorAll('.sadm-cat-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.cat===cat); });
+  var inp = document.getElementById('sadm-cat');
+  if(cat === 'custom'){
+    inp.style.display='block'; inp.value=''; inp.focus();
+    document.getElementById('sadm-unit').value='per unit';
+  } else {
+    inp.style.display='none';
+    var unitMap = {Panels:'per panel', Inverters:'per unit', Batteries:'per unit'};
+    document.getElementById('sadm-unit').value = unitMap[cat] || 'per unit';
+  }
+}
+
+function sadmSwitchTab(tab){
+  ['add','del'].forEach(function(t){
+    document.getElementById('sadm-tab-'+t).classList.toggle('active', tab===t);
+    document.getElementById('sadm-pane-'+t).style.display = tab===t ? 'block' : 'none';
+  });
+  if(tab==='del') sadmBuildDelList();
+}
+
+async function sadmVerify(){
+  var pass = document.getElementById('sadm-pass').value;
+  var hash = await sha256(pass);
+  if(hash === FADM_PASS_HASH){
+    sadmUnlocked = true;
+    document.getElementById('sadm-step1').style.display='none';
+    document.getElementById('sadm-step2').style.display='block';
+    setTimeout(function(){document.getElementById('sadm-name').focus();},100);
+  } else {
+    document.getElementById('sadm-err').style.display='block';
+    document.getElementById('sadm-pass').value='';
+    document.getElementById('sadm-pass').focus();
+  }
+}
+
+async function sadmSave(){
+  var cat   = sadmCurrentCat === 'custom' ? document.getElementById('sadm-cat').value.trim() : sadmCurrentCat;
+  var name  = document.getElementById('sadm-name').value.trim();
+  var price = parseFloat(document.getElementById('sadm-price').value);
+  var unit  = document.getElementById('sadm-unit').value.trim() || 'per unit';
+  var st    = document.getElementById('sadm-status');
+
+  if(!cat){ st.innerHTML='<span style="color:#f87171">⚠️ Category zaroori hai</span>'; return; }
+  if(!name){ st.innerHTML='<span style="color:#f87171">⚠️ Item name zaroori hai</span>'; return; }
+  if(!price || price < 1){ st.innerHTML='<span style="color:#f87171">⚠️ Price zaroori hai (1 se zyada)</span>'; return; }
+
+  var btn = document.getElementById('sadm-save-btn');
+  btn.textContent='Saving…'; btn.disabled=true;
+  st.innerHTML='<span style="color:#facc15">⏳ Google Sheet mein save ho raha hai...</span>';
+
+  try {
+    var resp = await fetch('/api/solar-update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Referer': window.location.href },
+      body: JSON.stringify({ category: cat, name: name, price: price, unit: unit })
+    });
+    var data = await resp.json();
+    if(!data.ok) throw new Error(data.error || 'Save failed');
+
+    // Reload SOLAR from API
+    var sResp = await fetch('/api/solar', { headers:{'Referer': window.location.href} });
+    var sData = await sResp.json();
+    if(sData && sData.panels) {
+      SOLAR = sData;
+      if(typeof renderSolarTicker==='function') renderSolarTicker();
+    }
+
+    st.innerHTML='<span style="color:#4ade80">✅ "'+name+'" ('+cat+') Sheet mein save ho gaya! Rs '+price.toLocaleString()+'</span>';
+    btn.textContent='✅ Saved!';
+    setTimeout(function(){ btn.textContent='💾 Save to Sheet'; btn.disabled=false; btn.textContent='💾 Save to Sheet'; }, 2500);
+    document.getElementById('sadm-name').value='';
+    document.getElementById('sadm-price').value='';
+  } catch(err){
+    st.innerHTML='<span style="color:#f87171">❌ Error: '+err.message+'</span>';
+    btn.textContent='💾 Save to Sheet'; btn.disabled=false;
+  }
+}
+
+function sadmBuildDelList(){
+  var allItems = (SOLAR && SOLAR.allItems) ? SOLAR.allItems : [];
+  // If no allItems, build from panels/inverters/batteries
+  if(!allItems.length && SOLAR){
+    (SOLAR.panels||[]).forEach(function(i){ allItems.push({category:'Panels', name:i.name, price:i.price, unit:i.unit}); });
+    (SOLAR.inverters||[]).forEach(function(i){ allItems.push({category:'Inverters', name:i.name, price:i.price, unit:i.unit}); });
+    (SOLAR.batteries||[]).forEach(function(i){ allItems.push({category:'Batteries', name:i.name, price:i.price, unit:i.unit}); });
+    (SOLAR.others||[]).forEach(function(i){ allItems.push({category:i.category||'Other', name:i.name, price:i.price, unit:i.unit}); });
+  }
+  if(!allItems.length){
+    document.getElementById('sadm-del-list').innerHTML='<div style="color:#6b8f72;font-size:12px;padding:12px">⏳ Pehle solar data load ho to — thodi der baad try karo</div>';
+    return;
+  }
+  // Group by category
+  var grouped = {};
+  allItems.forEach(function(item){
+    var c = item.category || 'Other';
+    if(!grouped[c]) grouped[c] = [];
+    grouped[c].push(item);
+  });
+  var html = '';
+  Object.keys(grouped).forEach(function(cat){
+    html += '<div class="sadm-cat-header">'+cat+'</div>';
+    grouped[cat].forEach(function(item){
+      html += '<div class="sadm-item-row">'
+        +'<div>'
+          +'<span style="color:#a3c4a8;font-weight:700">'+item.name+'</span>'
+          +' &nbsp;<span style="color:#f59e0b">Rs '+Number(item.price||0).toLocaleString()+'</span>'
+          +' <span style="color:#6b8f72;font-size:10px">'+item.unit+'</span>'
+        +'</div>'
+        +'<button onclick="sadmDeleteItem(\''+escQ(item.category)+'\',\''+escQ(item.name)+'\')" style="background:#3a1a1a;color:#f87171;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">🗑️ Delete</button>'
+      +'</div>';
+    });
+  });
+  document.getElementById('sadm-del-list').innerHTML = html;
+}
+
+function escQ(s){ return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+async function sadmDeleteItem(cat, name){
+  if(!confirm('Delete karo: "'+name+'" ('+cat+')?\n\nYeh Google Sheet se permanently delete ho ga.')) return;
+  var st = document.getElementById('sadm-del-status');
+  st.innerHTML='<span style="color:#facc15">⏳ Google Sheet se delete ho raha hai...</span>';
+  try {
+    var resp = await fetch('/api/solar-delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Referer': window.location.href },
+      body: JSON.stringify({ category: cat, name: name })
+    });
+    var data = await resp.json();
+    if(!data.ok) throw new Error(data.error || 'Delete failed');
+
+    // Reload SOLAR
+    var sResp = await fetch('/api/solar', { headers:{'Referer': window.location.href} });
+    var sData = await sResp.json();
+    if(sData && sData.panels) {
+      SOLAR = sData;
+      if(typeof renderSolarTicker==='function') renderSolarTicker();
+    }
+    sadmBuildDelList();
+    st.innerHTML='<span style="color:#4ade80">✅ "'+name+'" Sheet se delete ho gaya!</span>';
+  } catch(err){
+    st.innerHTML='<span style="color:#f87171">❌ Error: '+err.message+'</span>';
+  }
+}
+
+document.getElementById('solar-admin-overlay').addEventListener('click', function(e){
+  if(e.target===this) closeSolarAdmin();
 });
 
 // Force-clear stocks search on every page load (browser autocomplete workaround)

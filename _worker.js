@@ -2520,62 +2520,174 @@ export default {
       }
     }
 
-    // ── Solar Prices GET — reads from KV (populated by weekly cron) ──────────
+    // ── Solar Prices GET — Sheet-primary, KV fallback ──────────────────────
     if (url.pathname === "/api/solar" && request.method === "GET") {
       const solarRef = request.headers.get('Referer') || '';
       if (!solarRef.startsWith(url.origin)) {
         return new Response('{"error":"forbidden"}', { status:403, headers:{'Content-Type':'application/json'} });
       }
       try {
-        // Default fallback prices (updated manually if cron fails)
+        const SOLAR_SHEET_APPS_URL = env.APPS_SCRIPT_URL; // same Apps Script, ?type=solar
         const SOLAR_FALLBACK = {
           panels:[
-            {name:'Longi 550W Mono PERC',     price:38500,  unit:'per panel'},
-            {name:'Jinko 540W Bifacial',       price:41000,  unit:'per panel'},
-            {name:'Canadian Solar 580W',       price:44500,  unit:'per panel'},
-            {name:'Local Brand 400W',          price:18000,  unit:'per panel'},
+            {name:'Longi 550W Mono PERC',     price:28500,  unit:'per panel', category:'Panels'},
+            {name:'Jinko 540W Mono PERC',     price:27000,  unit:'per panel', category:'Panels'},
+            {name:'Canadian Solar 545W',      price:29000,  unit:'per panel', category:'Panels'},
           ],
           inverters:[
-            {name:'Growatt 5kW Hybrid',        price:145000, unit:'per unit'},
-            {name:'Solis 8kW Hybrid',          price:185000, unit:'per unit'},
-            {name:'Fronius Primo 6kW',         price:260000, unit:'per unit'},
-            {name:'Tesla/NOYA 5kW (local)',    price:95000,  unit:'per unit'},
-            {name:'PV Star 3kW PCU',           price:55000,  unit:'per unit'},
+            {name:'Solis 5kW Hybrid',         price:85000,  unit:'per unit',  category:'Inverters'},
+            {name:'Growatt 10kW Hybrid',      price:145000, unit:'per unit',  category:'Inverters'},
+            {name:'Huawei SUN2000 6kW',       price:120000, unit:'per unit',  category:'Inverters'},
           ],
           batteries:[
-            {name:'AGS 200Ah Tubular',         price:72000,  unit:'per battery'},
-            {name:'Phoenix 150Ah Tubular',     price:58000,  unit:'per battery'},
-            {name:'BYD LiFePO4 5kWh',         price:380000, unit:'per unit'},
-            {name:'Pylontech US3000C 3.5kWh', price:275000, unit:'per unit'},
-            {name:'Pylontech US5000 4.8kWh',  price:340000, unit:'per unit'},
-            {name:'Local Lithium 100Ah 48V',   price:120000, unit:'per unit'},
+            {name:'Pylontech US3000C 3.5kWh', price:95000,  unit:'per unit',  category:'Batteries'},
+            {name:'BYD B-Box 5kWh',           price:130000, unit:'per unit',  category:'Batteries'},
+            {name:'Volta 200Ah Lithium',      price:75000,  unit:'per unit',  category:'Batteries'},
           ],
           source:'fallback',
-          updatedAt: '2026-11-28'
+          updatedAt: '3 Dec 2026'
         };
 
-        let solarData = SOLAR_FALLBACK;
-        try {
-          const kvVal = await env.LICENSE_KV.get('solar_prices');
-          if (kvVal) {
-            const parsed = JSON.parse(kvVal);
-            // Use KV data if it has panels/inverters/batteries arrays
-            if (parsed && parsed.panels && parsed.panels.length > 0) {
-              solarData = parsed;
+        let solarData = null;
+
+        // Step 1: Try Google Sheet via Apps Script (PRIMARY)
+        if (SOLAR_SHEET_APPS_URL) {
+          try {
+            const shResp = await fetch(SOLAR_SHEET_APPS_URL + '?type=solar', {
+              method: 'GET',
+              signal: AbortSignal.timeout(8000)
+            });
+            const shData = JSON.parse(await shResp.text());
+            if (shData.ok && Array.isArray(shData.items) && shData.items.length > 0) {
+              // Build panels/inverters/batteries structure from Sheet items
+              const panels    = shData.items.filter(i => /panel/i.test(i.category));
+              const inverters = shData.items.filter(i => /inverter/i.test(i.category));
+              const batteries = shData.items.filter(i => /batter/i.test(i.category));
+              const others    = shData.items.filter(i => !(/panel|inverter|batter/i.test(i.category)));
+              solarData = {
+                panels:    panels.map(i => ({name:i.name, price:i.price, unit:i.unit, category:i.category, updatedAt:i.updatedAt})),
+                inverters: inverters.map(i => ({name:i.name, price:i.price, unit:i.unit, category:i.category, updatedAt:i.updatedAt})),
+                batteries: batteries.map(i => ({name:i.name, price:i.price, unit:i.unit, category:i.category, updatedAt:i.updatedAt})),
+                others:    others.map(i => ({name:i.name, price:i.price, unit:i.unit, category:i.category, updatedAt:i.updatedAt})),
+                allItems:  shData.items,
+                groups:    shData.groups || {},
+                source:    'google-sheet',
+                updatedAt: shData.items[0] ? shData.items[0].updatedAt : ''
+              };
+              // Sync to KV
+              try { await env.LICENSE_KV.put('solar_prices', JSON.stringify(solarData), {expirationTtl: 86400}); } catch(eS){}
             }
-          }
-        } catch(eKv) {}
+          } catch(shErr) {}
+        }
+
+        // Step 2: KV fallback
+        if (!solarData) {
+          try {
+            const kvVal = await env.LICENSE_KV.get('solar_prices');
+            if (kvVal) {
+              const parsed = JSON.parse(kvVal);
+              if (parsed && parsed.panels && parsed.panels.length > 0) {
+                solarData = { ...parsed, source: 'kv-cache' };
+              }
+            }
+          } catch(eKv) {}
+        }
+
+        // Step 3: Hardcoded fallback
+        if (!solarData) solarData = SOLAR_FALLBACK;
 
         return new Response(JSON.stringify(solarData), {
           status: 200,
           headers: {
             'Content-Type': 'application/json',
-            'Cache-Control': 'max-age=3600',  // 1h cache — cron updates weekly
+            'Cache-Control': 'no-store',
             'Access-Control-Allow-Origin': '*',
           }
         });
       } catch(e) {
         return new Response('{"error":"solar_failed","msg":"' + e.message + '"}', { status:502, headers:{'Content-Type':'application/json'} });
+      }
+    }
+
+    // ── Solar Update POST — admin adds/updates solar item ──────────────────
+    if (url.pathname === "/api/solar-update" && request.method === "POST") {
+      const suRef = request.headers.get('Referer') || '';
+      if (!suRef.startsWith(url.origin)) {
+        return new Response('{"error":"forbidden"}', { status:403, headers:{'Content-Type':'application/json'} });
+      }
+      try {
+        const suBody = await request.json();
+        const appsScriptUrl = env.APPS_SCRIPT_URL;
+        const fuelSecret    = env.FUEL_API_SECRET;
+        if (!appsScriptUrl || !fuelSecret)
+          return new Response('{"ok":false,"error":"Server config missing."}', { status:500, headers:{'Content-Type':'application/json'} });
+
+        const shResp = await fetch(appsScriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            secret:   fuelSecret,
+            action:   'solar-upsert',
+            category: suBody.category,
+            name:     suBody.name,
+            price:    suBody.price,
+            unit:     suBody.unit || 'per unit'
+          }),
+          signal: AbortSignal.timeout(15000)
+        });
+        const shData = JSON.parse(await shResp.text());
+        if (!shData.ok)
+          return new Response(JSON.stringify(shData), { status:200, headers:{'Content-Type':'application/json'} });
+
+        // Invalidate KV cache so next /api/solar fetch is fresh from Sheet
+        try { await env.LICENSE_KV.delete('solar_prices'); } catch(eD){}
+
+        return new Response(JSON.stringify(shData), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
+        });
+      } catch(e) {
+        return new Response('{"ok":false,"error":"' + e.message + '"}', { status:502, headers:{'Content-Type':'application/json'} });
+      }
+    }
+
+    // ── Solar Delete POST — admin deletes solar item ────────────────────────
+    if (url.pathname === "/api/solar-delete" && request.method === "POST") {
+      const sdRef = request.headers.get('Referer') || '';
+      if (!sdRef.startsWith(url.origin)) {
+        return new Response('{"error":"forbidden"}', { status:403, headers:{'Content-Type':'application/json'} });
+      }
+      try {
+        const sdBody = await request.json();
+        const appsScriptUrl = env.APPS_SCRIPT_URL;
+        const fuelSecret    = env.FUEL_API_SECRET;
+        if (!appsScriptUrl || !fuelSecret)
+          return new Response('{"ok":false,"error":"Server config missing."}', { status:500, headers:{'Content-Type':'application/json'} });
+
+        const shResp = await fetch(appsScriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            secret:   fuelSecret,
+            action:   'solar-delete',
+            category: sdBody.category,
+            name:     sdBody.name
+          }),
+          signal: AbortSignal.timeout(15000)
+        });
+        const shData = JSON.parse(await shResp.text());
+        if (!shData.ok)
+          return new Response(JSON.stringify(shData), { status:200, headers:{'Content-Type':'application/json'} });
+
+        // Invalidate KV cache
+        try { await env.LICENSE_KV.delete('solar_prices'); } catch(eD){}
+
+        return new Response(JSON.stringify(shData), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
+        });
+      } catch(e) {
+        return new Response('{"ok":false,"error":"' + e.message + '"}', { status:502, headers:{'Content-Type':'application/json'} });
       }
     }
 

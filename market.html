@@ -791,11 +791,11 @@ var FUEL_HISTORY = [
     .then(function(data){
       if(!data.ok || !data.history || !data.history.length) return;
       FUEL_HISTORY = data.history;
-      // Update fallback from latest entry
+      // Update fallback from latest entry — include ldo so card stays visible
       var h = FUEL_HISTORY[0];
       FUEL_FALLBACK = { petrol: h.petrol, diesel: h.diesel,
-                        kerosene: h.kerosene || 177.59, lpg: h.lpg || 294,
-                        effective: h.effective };
+                        kerosene: h.kerosene || 257.67, lpg: h.lpg || 294.08,
+                        ldo: h.ldo || null, effective: h.effective };
       // Re-render both displays with authoritative data
       renderFuelCard();
       renderFuelHistory();
@@ -823,12 +823,13 @@ function cellSmall(val, badge){
        + '<div style="min-height:13px">'+badge+'</div>'
        + '</div>';
 }
+var _fuelHistoryShowAll = false;
 function renderFuelHistory(){
   if(!FUEL_HISTORY.length) return;
   // 6 columns: Date | Petrol | Diesel | Kero | LPG | LDO
   var COLS = '1fr 50px 50px 46px 46px 46px';
   var SHOW_INIT = 7;
-  var showAll = false;
+  var showAll = _fuelHistoryShowAll;
 
   function buildTable(limit){
     var rows = limit ? FUEL_HISTORY.slice(0,limit) : FUEL_HISTORY;
@@ -874,7 +875,7 @@ function renderFuelHistory(){
              + '</div>';
     document.getElementById('fuel-history-box').innerHTML = html;
     var btn = document.getElementById('fh-toggle');
-    if(btn) btn.addEventListener('click', function(){ showAll=!showAll; render(); });
+    if(btn) btn.addEventListener('click', function(){ showAll=!showAll; _fuelHistoryShowAll=showAll; render(); });
   }
   render();
 }

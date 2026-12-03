@@ -550,6 +550,7 @@ function buildTicker(){
   if(f.diesel)   fuel.push('🔴 Diesel <span class="tval neu">Rs'+fmt(f.diesel,0)+'/L</span>');
   if(f.kerosene) fuel.push('🔵 Kerosene <span class="tval neu">Rs'+fmt(f.kerosene,2)+'/L</span>');
   if(f.lpg)      fuel.push('🟠 LPG <span class="tval neu">Rs'+fmt(f.lpg,0)+'/kg</span>');
+  if(f.ldo)      fuel.push('🟤 LDO <span class="tval neu">Rs'+fmt(f.ldo,2)+'/L</span>');
   var h0=FUEL_HISTORY[0], h1=FUEL_HISTORY[1];
   if(h0&&h1){
     var pd=h0.petrol-h1.petrol, dd=h0.diesel-h1.diesel;
@@ -699,13 +700,13 @@ fetch('/api/fuel', {headers:{'Referer':window.location.href}})
     if(d.error||!d.petrol) throw new Error('no data');
     renderFuel(d);
     renderFuelHistory();
-    _tickerData.fuel={petrol:d.petrol,diesel:d.diesel};
+    _tickerData.fuel={petrol:d.petrol,diesel:d.diesel,kerosene:d.kerosene,lpg:d.lpg,ldo:d.ldo};
     buildTicker();
   })
   .catch(function(){
     renderFuel(FUEL_FALLBACK);
     renderFuelHistory();
-    _tickerData.fuel={petrol:FUEL_FALLBACK.petrol,diesel:FUEL_FALLBACK.diesel};
+    _tickerData.fuel={petrol:FUEL_FALLBACK.petrol,diesel:FUEL_FALLBACK.diesel,kerosene:FUEL_FALLBACK.kerosene,lpg:FUEL_FALLBACK.lpg,ldo:FUEL_FALLBACK.ldo};
     buildTicker();
   });
 
@@ -715,11 +716,13 @@ function renderFuel(d){
     {key:'diesel',  icon:'🔴',name:'Hi-Speed Diesel'},
     {key:'kerosene',icon:'🔵',name:'Kerosene (SKO)'},
     {key:'lpg',     icon:'🟠',name:'LPG (per kg)'},
+    {key:'ldo',     icon:'🟤',name:'Light Diesel (LDO)'},
   ];
   var html='';
   items.forEach(function(item){
     var price=d[item.key]; if(!price) return;
     var unit = item.key==='lpg' ? '/ kg' : '/ litre';
+    if(item.key==='ldo' && !price) return; // hide if not in API response
     html+='<div class="row"><div class="row-label">'+item.icon+' '+item.name+'</div>'
       +'<div><span class="row-val">Rs'+fmt(price,2)+'</span><span class="row-unit">'+unit+'</span></div></div>';
   });
@@ -747,27 +750,28 @@ function renderFuel(d){
 // Fuel prices loaded from Google Sheet — edit Sheet to update, no code change needed
 // Sheet: https://docs.google.com/spreadsheets/d/1geHCLecMpNChvXHC0RicKe8pAZHKdWjbO-JIJDixUF4
 var FUEL_HISTORY = [
-  { date:'1 Dec 2026', effective:'2026-12-01', petrol:310.00, diesel:341.00, kerosene:329.54, lpg:279.34 },
-  { date:'28 Nov 2026', petrol:312.00, diesel:346.00, kerosene:329.54, lpg:279.34 },
-  { date:'27 Nov 2026', petrol:313.00, diesel:346.00, kerosene:329.54, lpg:279.34 },
-  { date:'26 Nov 2026', petrol:314.00, diesel:348.00, kerosene:329.54, lpg:279.34 },
-  { date:'25 Nov 2026', petrol:318.00, diesel:353.00, kerosene:329.54, lpg:279.34 },
-  { date:'24 Nov 2026', petrol:319.00, diesel:357.00, kerosene:177.59, lpg:294.00 },
-  { date:'21 Nov 2026', petrol:322.00, diesel:357.00, kerosene:177.59, lpg:294.00 },
-  { date:'20 Nov 2026', petrol:323.00, diesel:355.00, kerosene:177.59, lpg:294.00 },
-  { date:'19 Nov 2026', petrol:322.00, diesel:355.00, kerosene:177.59, lpg:294.00 },
-  { date:'18 Nov 2026', petrol:325.00, diesel:358.00, kerosene:177.59, lpg:294.00 },
-  { date:'17 Nov 2026', petrol:328.00, diesel:358.00, kerosene:177.59, lpg:294.00 },
-  { date:'14 Nov 2026', petrol:330.00, diesel:360.00, kerosene:177.59, lpg:294.00 },
-  { date:'13 Nov 2026', petrol:332.00, diesel:360.00, kerosene:177.59, lpg:294.00 },
-  { date:'12 Nov 2026', petrol:335.00, diesel:364.00, kerosene:177.59, lpg:294.00 },
-  { date:'11 Nov 2026', petrol:338.00, diesel:371.00, kerosene:177.59, lpg:294.00 },
-  { date:'07 Nov 2026', petrol:346.00, diesel:378.00, kerosene:177.59, lpg:294.00 },
-  { date:'06 Nov 2026', petrol:352.59, diesel:382.25, kerosene:177.59, lpg:294.00 },
-  { date:'05 Nov 2026', petrol:362.00, diesel:387.81, kerosene:177.59, lpg:294.00 },
-  { date:'04 Nov 2026', petrol:369.06, diesel:391.52, kerosene:177.59, lpg:294.00 },
-  { date:'03 Nov 2026', petrol:374.51, diesel:395.20, kerosene:177.59, lpg:294.00 },
-  { date:'31 Oct 2026', petrol:377.91, diesel:402.96, kerosene:177.59, lpg:296.00 },
+  { date:'3 Dec 2026',  effective:'2026-12-03', petrol:312.00, diesel:340.00, kerosene:257.67, lpg:294.08, ldo:207.27 },
+  { date:'1 Dec 2026',  effective:'2026-12-01', petrol:310.00, diesel:341.00, kerosene:257.67, lpg:294.08, ldo:207.27 },
+  { date:'28 Nov 2026', petrol:312.00, diesel:346.00, kerosene:257.67, lpg:294.08, ldo:207.27 },
+  { date:'27 Nov 2026', petrol:313.00, diesel:346.00, kerosene:273.22, lpg:294.08, ldo:220.28 },
+  { date:'26 Nov 2026', petrol:314.00, diesel:348.00, kerosene:273.22, lpg:294.08, ldo:220.28 },
+  { date:'25 Nov 2026', petrol:318.00, diesel:353.00, kerosene:273.22, lpg:294.08, ldo:220.28 },
+  { date:'24 Nov 2026', petrol:319.00, diesel:357.00, kerosene:273.22, lpg:294.08, ldo:220.28 },
+  { date:'21 Nov 2026', petrol:322.00, diesel:357.00, kerosene:273.22, lpg:294.08, ldo:220.28 },
+  { date:'20 Nov 2026', petrol:323.00, diesel:355.00, kerosene:283.64, lpg:294.08, ldo:231.72 },
+  { date:'19 Nov 2026', petrol:322.00, diesel:355.00, kerosene:283.64, lpg:294.08, ldo:231.72 },
+  { date:'18 Nov 2026', petrol:325.00, diesel:358.00, kerosene:283.64, lpg:294.08, ldo:231.72 },
+  { date:'17 Nov 2026', petrol:328.00, diesel:358.00, kerosene:283.64, lpg:294.08, ldo:231.72 },
+  { date:'14 Nov 2026', petrol:330.00, diesel:360.00, kerosene:308.52, lpg:294.08, ldo:231.72 },
+  { date:'13 Nov 2026', petrol:332.00, diesel:360.00, kerosene:308.52, lpg:294.08, ldo:251.37 },
+  { date:'12 Nov 2026', petrol:335.00, diesel:364.00, kerosene:308.52, lpg:294.08, ldo:251.37 },
+  { date:'11 Nov 2026', petrol:338.00, diesel:371.00, kerosene:323.67, lpg:294.08, ldo:251.37 },
+  { date:'07 Nov 2026', petrol:346.00, diesel:378.00, kerosene:323.67, lpg:294.08, ldo:267.46 },
+  { date:'06 Nov 2026', petrol:352.59, diesel:382.25, kerosene:323.67, lpg:294.08, ldo:267.46 },
+  { date:'05 Nov 2026', petrol:362.00, diesel:387.81, kerosene:323.67, lpg:294.08, ldo:267.46 },
+  { date:'04 Nov 2026', petrol:369.06, diesel:391.52, kerosene:323.67, lpg:294.08, ldo:267.46 },
+  { date:'03 Nov 2026', petrol:374.51, diesel:395.20, kerosene:323.67, lpg:294.08, ldo:267.46 },
+  { date:'31 Oct 2026', petrol:377.91, diesel:402.96, kerosene:323.67, lpg:279.34, ldo:267.46 },
 ];
 
 // Auto-derive FUEL_FALLBACK from latest history entry — never edit FUEL_FALLBACK manually
@@ -775,7 +779,7 @@ var FUEL_HISTORY = [
   var h = FUEL_HISTORY[0];
   var d = new Date(h.date);
   var yyyy = d.getFullYear(), mm = ('0'+(d.getMonth()+1)).slice(-2), dd = ('0'+d.getDate()).slice(-2);
-  FUEL_FALLBACK = { petrol: h.petrol, diesel: h.diesel, kerosene: h.kerosene || 177.59, lpg: h.lpg || 294, effective: yyyy+'-'+mm+'-'+dd };
+  FUEL_FALLBACK = { petrol: h.petrol, diesel: h.diesel, kerosene: h.kerosene || 257.67, lpg: h.lpg || 294.08, ldo: h.ldo || 207.27, effective: yyyy+'-'+mm+'-'+dd };
 })();
 
 // Load latest data from /api/fuel-history (KV-backed, always current)
@@ -820,8 +824,8 @@ function cellSmall(val, badge){
 }
 function renderFuelHistory(){
   if(!FUEL_HISTORY.length) return;
-  // 5 columns: Date | Petrol | Diesel | Kero | LPG
-  var COLS = '1fr 56px 56px 50px 54px';
+  // 6 columns: Date | Petrol | Diesel | Kero | LPG | LDO
+  var COLS = '1fr 50px 50px 46px 46px 46px';
   var SHOW_INIT = 7;
   var showAll = false;
 
@@ -832,7 +836,8 @@ function renderFuelHistory(){
              + '<span style="text-align:right">Petrol</span>'
              + '<span style="text-align:right">Diesel</span>'
              + '<span style="text-align:right">Kero</span>'
-             + '<span style="text-align:right">LPG/kg</span></div>';
+             + '<span style="text-align:right">LPG/kg</span>'
+             + '<span style="text-align:right">LDO</span></div>';
     for(var i=0;i<rows.length;i++){
       var row   = rows[i];
       var older = FUEL_HISTORY[i+1] || null;
@@ -841,6 +846,7 @@ function renderFuelHistory(){
       var db = chgBadge(row.diesel,  older?older.diesel:null);
       var kb = chgBadge(row.kerosene,older?older.kerosene:null);
       var lb = row.lpg ? chgBadge(row.lpg, older&&older.lpg?older.lpg:null) : '';
+      var ldob = row.ldo ? chgBadge(row.ldo, older&&older.ldo?older.ldo:null) : '';
       html += '<div style="display:grid;grid-template-columns:'+COLS+';padding:6px 0;border-bottom:1px solid rgba(30,53,35,.4);align-items:start'+(isCurrent?';background:rgba(74,222,128,.05);border-radius:4px':'')+'">'
             + '<div style="font-size:11px;color:'+(isCurrent?'var(--green)':'var(--dim)')+';padding-top:2px">'+row.date
             + (isCurrent?'<br><span style="font-size:9px;background:rgba(74,222,128,.18);color:var(--green);padding:1px 5px;border-radius:4px;font-weight:700">current</span>':'')
@@ -849,6 +855,7 @@ function renderFuelHistory(){
             + cellVal(row.diesel.toFixed(0), db)
             + cellSmall(row.kerosene.toFixed(0), kb)
             + cellSmall(row.lpg ? row.lpg.toFixed(0) : '—', lb)
+            + cellSmall(row.ldo ? row.ldo.toFixed(0) : '—', ldob)
             + '</div>';
     }
     return html;
@@ -859,7 +866,7 @@ function renderFuelHistory(){
     var total = FUEL_HISTORY.length;
     var html = '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">'
              + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'
-             + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase">📋 Price History — changes only <span style="text-transform:none;font-weight:400;font-size:10px">(Rs/Litre · LPG/kg)</span></div>'
+             + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase">📋 Price History — changes only <span style="text-transform:none;font-weight:400;font-size:10px">(Rs/Litre · LPG/kg · LDO)</span></div>'
              + (total>SHOW_INIT ? '<button id="fh-toggle" style="font-size:10px;color:var(--green);background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.2);border-radius:6px;padding:2px 8px;cursor:pointer">'+(showAll?'Show less ▲':'Show all '+total+' ▼')+'</button>' : '')
              + '</div>'
              + buildTable(limit)

@@ -114,11 +114,12 @@ function readAllRows_(sheet) {
     var dateStr = normalizeCellDate_(r[0]);
     if (!dateStr) continue;
     allDates.push({ sheetRow: i + 2, date: dateStr });
-    // Cols: A=date, B=petrol, C=diesel, D=kerosene, E=lpg, F=ldo
-    var p  = parseFloat(r[1]), d  = parseFloat(r[2]),
-        k  = parseFloat(r[3]), l  = parseFloat(r[4]),
-        ld = r[5] !== '' && r[5] !== null && r[5] !== undefined ? parseFloat(r[5]) : null;
-    var priceStrings = [r[1], r[2], r[3], r[4]];
+    // Cols: A=date, B=petrol, C=diesel, D=ldo, E=kerosene, F=lpg
+    // (D=LDO after reorderColumns was run — swapped from original D=kerosene)
+    var p  = parseFloat(r[1]), d  = parseFloat(r[2]);
+    var ld = r[3] !== '' && r[3] !== null && r[3] !== undefined ? parseFloat(r[3]) : null;
+    var k  = parseFloat(r[4]), l  = parseFloat(r[5]);
+    var priceStrings = [r[1], r[2], r[4], r[5]];
     var hasNonNumeric = priceStrings.some(function(pv) {
       if (typeof pv === 'number') return !isFinite(pv);
       var ps = String(pv).trim();
@@ -351,7 +352,8 @@ function doPost(e) {
     }
 
     var existingValidRows = readRes.rows.filter(function(r) { return r.date === date; });
-    var newRow = [date, petrol, diesel, kerosene, lpg, ldo !== null ? ldo : ''];
+    // Write order matches Sheet columns: A=date, B=petrol, C=diesel, D=ldo, E=kerosene, F=lpg
+    var newRow = [date, petrol, diesel, ldo !== null ? ldo : '', kerosene, lpg];
     var action, sheetRow;
 
     if (existingValidRows.length === 1) {
@@ -374,9 +376,10 @@ function doPost(e) {
     var sDate    = normalizeCellDate_(saved[0]);
     var sP       = parseFloat(saved[1]);
     var sD       = parseFloat(saved[2]);
-    var sK       = saved[3] !== '' ? parseFloat(saved[3]) : null;
-    var sL       = saved[4] !== '' ? parseFloat(saved[4]) : null;
-    var sLdo     = saved[5] !== '' ? parseFloat(saved[5]) : null;
+    // saved[3]=ldo, saved[4]=kerosene, saved[5]=lpg (matches new Sheet column order)
+    var sLdo     = saved[3] !== '' ? parseFloat(saved[3]) : null;
+    var sK       = saved[4] !== '' ? parseFloat(saved[4]) : null;
+    var sL       = saved[5] !== '' ? parseFloat(saved[5]) : null;
     var mismatch = [];
     if (sDate !== date)                               mismatch.push('date');
     if (Math.abs(sP-petrol)   > 0.001)               mismatch.push('petrol');

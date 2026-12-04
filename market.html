@@ -1999,10 +1999,8 @@ async function fadmSave(){
   }
 }
 
-// Close on overlay click
-document.getElementById('fuel-admin-overlay').addEventListener('click', function(e){
-  if(e.target===this) closeFuelAdmin();
-});
+// Admin modal closes only via ✕ button — not on overlay click (prevents
+// accidental close while typing or moving mouse)
 
 </script>
 
@@ -2250,9 +2248,7 @@ async function sadmDeleteItem(cat, name){
   }
 }
 
-document.getElementById('solar-admin-overlay').addEventListener('click', function(e){
-  if(e.target===this) closeSolarAdmin();
-});
+// Solar modal closes only via ✕ button — not on overlay click
 
 // Force-clear stocks search on every page load (browser autocomplete workaround)
 // Browsers fill AFTER load event, so we clear at multiple points

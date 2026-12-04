@@ -898,7 +898,7 @@ function renderGold(goldUSD, pkrRate, source, silverUSD){
   html+='<div class="gold-row">'
       +'<div><div class="gold-name">🥇 Gold</div></div>'
       +'<div style="text-align:right">'
-      +'<div class="gold-usd" style="font-size:12px;color:var(--muted)">Spot: $'+fmt(goldUSD,2)+'/troy oz</div>'
+      +'<div class="gold-usd" style="font-size:12px;color:var(--muted)">Spot: '+fmt(goldUSD,2)+' ($/troy oz)</div>'
       +'</div></div>';
   // ── Per Tola table ──
   html+='<div style="margin-top:10px">'
@@ -929,7 +929,7 @@ function renderGold(goldUSD, pkrRate, source, silverUSD){
     html+='<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">'
         +'<div style="display:flex;justify-content:space-between;align-items:center">'
         +'<div><div class="gold-name" style="font-size:14px">🥈 Silver</div>'
-        +'<div style="font-size:11px;color:var(--muted)">Spot: $'+fmt(silverUSD,2)+'/troy oz</div></div>'
+        +'<div style="font-size:11px;color:var(--muted)">Spot: '+fmt(silverUSD,2)+' ($/troy oz)</div></div>'
         +'<div style="text-align:right">'
         +'<div style="font-size:14px;font-weight:700;color:var(--dim)">'+Math.round(silverTola).toLocaleString()+' <span style="font-size:10px;font-weight:400;color:var(--muted)">(Rs./Tola)</span></div>'
         +'<div style="font-size:11px;color:var(--muted)">'+Math.round(silver10g).toLocaleString()+' (Rs./10g)</div>'

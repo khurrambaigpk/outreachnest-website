@@ -533,12 +533,12 @@ function buildTicker(){
   if(g.goldPKR){
     var g24t = Math.round(g.goldPKR * TOZ_PER_TOLA);
     var g22t = Math.round(g24t * 22/24);
-    market.push('🥇 Gold 24K <span class="tval up">Rs '+g24t.toLocaleString()+'</span><span style="font-size:10px;opacity:.65"> (/Tola)</span>');
-    market.push('🥇 Gold 22K <span class="tval up">Rs '+g22t.toLocaleString()+'</span><span style="font-size:10px;opacity:.65"> (/Tola)</span>');
+    market.push('🥇 Gold 24K <span class="tval up">'+g24t.toLocaleString()+'</span><span style="font-size:10px;opacity:.65"> (Rs./Tola)</span>');
+    market.push('🥇 Gold 22K <span class="tval up">'+g22t.toLocaleString()+'</span><span style="font-size:10px;opacity:.65"> (Rs./Tola)</span>');
   }
   if(g.silverPKR){
     var sT = Math.round(g.silverPKR * TOZ_PER_TOLA);
-    market.push('🥈 Silver <span class="tval up">Rs '+sT.toLocaleString()+'</span><span style="font-size:10px;opacity:.65"> (/Tola)</span>');
+    market.push('🥈 Silver <span class="tval up">'+sT.toLocaleString()+'</span><span style="font-size:10px;opacity:.65"> (Rs./Tola)</span>');
   }
   if(p.price) market.push('📊 KSE-100 <span class="tval '+(p.chg>=0?'up':'dn')+'">'+Math.round(p.price).toLocaleString()+' '+(p.chg>=0?'▲':'▼')+Math.abs(p.chg).toFixed(0)+'</span>');
   // KSE stocks — use active group (kse30 or kse100)
@@ -905,21 +905,21 @@ function renderGold(goldUSD, pkrRate, source, silverUSD){
       +'<div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Per Tola (11.66g)</div>'
       +'<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)">'
       +'<span style="font-size:13px;color:var(--dim)">24 Karat</span>'
-      +'<span style="font-size:16px;font-weight:700;color:var(--yellow)">Rs'+Math.round(gold24kTola).toLocaleString()+'<span style="font-size:10px;font-weight:400;color:var(--muted)"> (/Tola)</span></span>'
+      +'<span style="font-size:16px;font-weight:700;color:var(--yellow)">'+Math.round(gold24kTola).toLocaleString()+' <span style="font-size:10px;font-weight:400;color:var(--muted)">(Rs./Tola)</span></span>'
       +'</div>'
       +'<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)">'
       +'<span style="font-size:13px;color:var(--dim)">22 Karat</span>'
-      +'<span style="font-size:16px;font-weight:700;color:var(--yellow)">Rs'+Math.round(gold22kTola).toLocaleString()+'<span style="font-size:10px;font-weight:400;color:var(--muted)"> (/Tola)</span></span>'
+      +'<span style="font-size:16px;font-weight:700;color:var(--yellow)">'+Math.round(gold22kTola).toLocaleString()+' <span style="font-size:10px;font-weight:400;color:var(--muted)">(Rs./Tola)</span></span>'
       +'</div>'
       +'<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0">'
       +'<span style="font-size:13px;color:var(--dim)">21 Karat</span>'
-      +'<span style="font-size:15px;font-weight:600;color:var(--dim)">Rs'+Math.round(gold21kTola).toLocaleString()+'<span style="font-size:10px;font-weight:400;color:var(--muted)"> (/Tola)</span></span>'
+      +'<span style="font-size:15px;font-weight:600;color:var(--dim)">'+Math.round(gold21kTola).toLocaleString()+' <span style="font-size:10px;font-weight:400;color:var(--muted)">(Rs./Tola)</span></span>'
       +'</div>'
       +'</div>';
   // ── Per 10g row ──
   html+='<div style="margin-top:8px;display:flex;gap:12px;font-size:11px;color:var(--muted)">'
-      +'<span>Per 10g — 24K: <strong style="color:var(--dim)">Rs'+Math.round(gold24k10g).toLocaleString()+'</strong> <span>(/10g)</span></span>'
-      +'<span>22K: <strong style="color:var(--dim)">Rs'+Math.round(gold22k10g).toLocaleString()+'</strong> <span>(/10g)</span></span>'
+      +'<span>Per 10g — 24K: <strong style="color:var(--dim)">'+Math.round(gold24k10g).toLocaleString()+'</strong> (Rs./10g)</span>'
+      +'<span>22K: <strong style="color:var(--dim)">'+Math.round(gold22k10g).toLocaleString()+'</strong> (Rs./10g)</span>'
       +'</div>';
   // ── Silver row ──
   if(silverUSD && silverUSD>0){
@@ -931,8 +931,8 @@ function renderGold(goldUSD, pkrRate, source, silverUSD){
         +'<div><div class="gold-name" style="font-size:14px">🥈 Silver</div>'
         +'<div style="font-size:11px;color:var(--muted)">Spot: $'+fmt(silverUSD,2)+'/troy oz</div></div>'
         +'<div style="text-align:right">'
-        +'<div style="font-size:14px;font-weight:700;color:var(--dim)">Rs'+Math.round(silverTola).toLocaleString()+'<span style="font-size:10px;font-weight:400;color:var(--muted)"> (/Tola)</span></div>'
-        +'<div style="font-size:11px;color:var(--muted)">Rs'+Math.round(silver10g).toLocaleString()+' (/10g)</div>'
+        +'<div style="font-size:14px;font-weight:700;color:var(--dim)">'+Math.round(silverTola).toLocaleString()+' <span style="font-size:10px;font-weight:400;color:var(--muted)">(Rs./Tola)</span></div>'
+        +'<div style="font-size:11px;color:var(--muted)">'+Math.round(silver10g).toLocaleString()+' (Rs./10g)</div>'
         +'</div></div></div>';
     _tickerData.gold={goldPKR:goldPKR,silverPKR:silverPKR};
   } else {

@@ -2394,13 +2394,23 @@ export default {
               if (Array.isArray(hist) && hist.length > 0) {
                 const latest = hist[0];
                 if (latest.petrol > 200) {
-                  fuelResult = {
-                    petrol: latest.petrol, diesel: latest.diesel,
-                    ldo: latest.ldo || null,
-                    kerosene: latest.kerosene, lpg: latest.lpg,
-                    effective: latest.effective || '', source: 'kv-cache',
-                    manualUpdate: true, savedAt: Date.now()
-                  };
+                  // Fix stale KV swap: if ldo missing/null but kerosene looks like LDO value (<230),
+                  // the KV data has old swapped values. Use Sheet-authoritative hardcoded fallback instead.
+                  let kvLdo = latest.ldo || null;
+                  let kvKero = latest.kerosene;
+                  let kvLpg = latest.lpg;
+                  if (!kvLdo && kvKero && kvKero < 230) {
+                    // KV has swapped data: kerosene slot has LDO value, lpg slot has kerosene value
+                    // Discard this KV entry — will fall through to hardcoded fallback below
+                  } else {
+                    fuelResult = {
+                      petrol: latest.petrol, diesel: latest.diesel,
+                      ldo: kvLdo,
+                      kerosene: kvKero, lpg: kvLpg,
+                      effective: latest.effective || '', source: 'kv-cache',
+                      manualUpdate: true, savedAt: Date.now()
+                    };
+                  }
                 }
               }
             }
@@ -2505,10 +2515,10 @@ export default {
         }
 
         // Fallback: last known OGRA rates — update manually after each announcement
-        // Current as of: 25 Nov 2026 — Petrol Rs318, Diesel Rs353, Kerosene Rs329.54, LPG Rs279.34
+        // Current as of: 3 Dec 2026 — Petrol Rs312, HSD Rs340, LDO Rs207.27, Kerosene Rs257.67, LPG Rs294.08
         if (!fuelResult) {
-          fuelResult = { petrol: 318, diesel: 353, kerosene: 329.54, lpg: 279.34,
-                         effective: '2026-11-25', source: 'ogra-cached' };
+          fuelResult = { petrol: 312, diesel: 340, ldo: 207.27, kerosene: 257.67, lpg: 294.08,
+                         effective: '2026-12-03', source: 'ogra-cached' };
         };
 
         return new Response(JSON.stringify(fuelResult), {

@@ -552,11 +552,11 @@ function buildTicker(){
 
   // ── Row 2: Fuel ──
   var fuel = [];
-  if(f.petrol)   fuel.push('🟡 Petrol <span style="font-size:10px;opacity:.65">Rs./Ltr</span> <span class="tval neu">'+fmt(f.petrol,0)+'</span>');
-  if(f.diesel)   fuel.push('🔴 HSD <span style="font-size:10px;opacity:.65">Rs./Ltr</span> <span class="tval neu">'+fmt(f.diesel,0)+'</span>');
-  if(f.ldo)      fuel.push('🟤 LDO <span style="font-size:10px;opacity:.65">Rs./Ltr</span> <span class="tval neu">'+fmt(f.ldo,2)+'</span>');
-  if(f.kerosene) fuel.push('🔵 Kerosene <span style="font-size:10px;opacity:.65">Rs./Ltr</span> <span class="tval neu">'+fmt(f.kerosene,2)+'</span>');
-  if(f.lpg)      fuel.push('🟠 LPG <span style="font-size:10px;opacity:.65">Rs./kg</span> <span class="tval neu">'+fmt(f.lpg,0)+'</span>');
+  if(f.petrol)   fuel.push('🟡 Petrol <span class="tval neu">'+fmt(f.petrol,0)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
+  if(f.diesel)   fuel.push('🔴 HSD <span class="tval neu">'+fmt(f.diesel,0)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
+  if(f.ldo)      fuel.push('🟤 LDO <span class="tval neu">'+fmt(f.ldo,2)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
+  if(f.kerosene) fuel.push('🔵 Kerosene <span class="tval neu">'+fmt(f.kerosene,2)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
+  if(f.lpg)      fuel.push('🟠 LPG <span class="tval neu">'+fmt(f.lpg,0)+'</span><span style="font-size:10px;opacity:.65"> (Rs./kg)</span>');
   var h0=FUEL_HISTORY[0], h1=FUEL_HISTORY[1];
   if(h0&&h1){
     var pd=h0.petrol-h1.petrol, dd=h0.diesel-h1.diesel;

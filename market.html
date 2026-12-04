@@ -454,7 +454,13 @@ document.getElementById('page-time').textContent = 'As of ' + new Date().toLocal
   var el = document.getElementById('refresh-countdown');
   function tick(){
     remaining--;
-    if(remaining <= 0){ window.location.reload(); return; }
+    if(remaining <= 0){
+      // Don't reload if any admin modal is open — user might be entering data
+      var fuelOpen = document.getElementById('fuel-admin-overlay') && document.getElementById('fuel-admin-overlay').style.display === 'flex';
+      var solarOpen = document.getElementById('solar-admin-overlay') && document.getElementById('solar-admin-overlay').style.display === 'flex';
+      if(fuelOpen || solarOpen){ remaining = REFRESH_SECS; return; } // reset timer, try again next cycle
+      window.location.reload(); return;
+    }
     var m = Math.floor(remaining/60);
     var s = remaining % 60;
     if(el) el.textContent = 'Next refresh in ' + m + ':' + (s<10?'0':'')+s;

@@ -5,3 +5,7 @@ backups/
 solar-review-*.zip
 solar-review-*/
 solar-calculator.html.bak_*
+solar-review*
+*.bak_*
+fuel_history_backup*.json
+backups/

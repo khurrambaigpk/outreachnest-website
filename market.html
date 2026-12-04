@@ -1840,11 +1840,13 @@ async function fadmSaveEdit(){
   if(!petrol||!diesel||petrol<100||diesel<100){
     st.innerHTML='<span style="color:#f87171">⚠️ Petrol aur Diesel zaroori hain</span>'; return;
   }
-  // Convert display date to YYYY-MM-DD for API
-  var months={'Jan':'01','Feb':'02','Mar':'03','Apr':'04','May':'05','Jun':'06',
-              'Jul':'07','Aug':'08','Sep':'09','Oct':'10','Nov':'11','Dec':'12'};
-  var dp = h.date.split(' ');
-  var dateVal = dp[2]+'-'+months[dp[1]]+'-'+(dp[0].length===1?'0':'')+dp[0];
+  // Use h.effective (YYYY-MM-DD) directly — more reliable than splitting h.date
+  var dateVal = h.effective || (function(){
+    var months={'Jan':'01','Feb':'02','Mar':'03','Apr':'04','May':'05','Jun':'06',
+                'Jul':'07','Aug':'08','Sep':'09','Oct':'10','Nov':'11','Dec':'12'};
+    var dp = h.date.split(' ');
+    return dp[2]+'-'+months[dp[1]]+'-'+(dp[0].length===1?'0':'')+dp[0];
+  })();
   st.innerHTML='<span style="color:#facc15">⏳ Saving...</span>';
   try{
     var secret = FADM_PASS_HASH;

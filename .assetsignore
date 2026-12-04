@@ -1,1 +1,13 @@
 _worker.js
+_middleware.js
+Code.gs
+build_nav.py
+wrangler.toml
+GUIDE.md
+README.md
+.wrangler
+.github
+__pycache__
+node_modules
+backups
+functions

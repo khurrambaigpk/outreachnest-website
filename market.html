@@ -367,7 +367,7 @@ footer a{color:#4a7a6a;text-decoration:none}
 
     <!-- Fuel -->
     <div class="card">
-      <div class="card-title">⛽ Pakistan Fuel Prices (OGRA) <span class="badge-src" style="white-space:nowrap">Rs/Litre · LPG/kg</span>
+      <div class="card-title">⛽ Pakistan Fuel Prices (OGRA)
         <a href="#" onclick="openFuelAdmin();return false;" title="Update fuel prices" style="background:none;border:none;cursor:pointer;font-size:13px;color:var(--muted);padding:2px 6px;border-radius:6px;opacity:0.4;transition:.2s;text-decoration:none" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.4'">✏️</a>
       </div>
       <div id="fuel-body"><div class="loading"></div></div>
@@ -813,14 +813,16 @@ function chgBadge(cur, prv){
 }
 function cellVal(val, badge){
   // value on top line, change badge below — stacked in a small div
+  var display = (val === '—') ? val : 'Rs.' + val;
   return '<div style="text-align:right;line-height:1.2">'
-       + '<div style="font-size:13px;font-weight:700;color:var(--yellow)">'+val+'</div>'
+       + '<div style="font-size:13px;font-weight:700;color:var(--yellow)">'+display+'</div>'
        + '<div style="min-height:13px">'+badge+'</div>'
        + '</div>';
 }
 function cellSmall(val, badge){
+  var display = (val === '—') ? val : 'Rs.' + val;
   return '<div style="text-align:right;line-height:1.2">'
-       + '<div style="font-size:12px;color:var(--dim)">'+val+'</div>'
+       + '<div style="font-size:12px;color:var(--dim)">'+display+'</div>'
        + '<div style="min-height:13px">'+badge+'</div>'
        + '</div>';
 }
@@ -836,11 +838,11 @@ function renderFuelHistory(){
     var rows = limit ? FUEL_HISTORY.slice(0,limit) : FUEL_HISTORY;
     var html = '<div style="display:grid;grid-template-columns:'+COLS+';font-size:10px;color:var(--muted);font-weight:600;padding:4px 0;border-bottom:1px solid var(--border);letter-spacing:.03em">'
              + '<span>Date</span>'
-             + '<span style="text-align:right">Petrol<br>/Ltr</span>'
-             + '<span style="text-align:right">Diesel<br>/Ltr</span>'
-             + '<span style="text-align:right">LDO<br>/Ltr</span>'
-             + '<span style="text-align:right">Kero<br>/Ltr</span>'
-             + '<span style="text-align:right">LPG<br>/kg</span></div>';
+             + '<span style="text-align:right">Petrol</span>'
+             + '<span style="text-align:right">Diesel</span>'
+             + '<span style="text-align:right">LDO</span>'
+             + '<span style="text-align:right">Kero</span>'
+             + '<span style="text-align:right">LPG</span></div>';
     for(var i=0;i<rows.length;i++){
       var row   = rows[i];
       var older = FUEL_HISTORY[i+1] || null;

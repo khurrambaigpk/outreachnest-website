@@ -46,6 +46,32 @@ function safeCompare_(a, b) {
 // FUEL HELPERS
 // ════════════════════════════════════════════════════════════════════
 
+/**
+ * Sort fuel sheet data rows (row 2 onwards) by date descending — latest date first.
+ * Column A contains dates as text strings like "4 Dec 2026".
+ */
+function sortFuelSheetByDate_(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 3) return; // nothing to sort (only header + 1 row)
+  var dataRange = sheet.getRange(2, 1, lastRow - 1, 6);
+  var rows = dataRange.getValues();
+
+  // Parse "D MMM YYYY" → comparable number YYYYMMDD
+  var MONTHS_MAP = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+  function dateKey(str) {
+    if (!str) return 0;
+    var parts = String(str).trim().split(' ');
+    if (parts.length !== 3) return 0;
+    var d = parseInt(parts[0], 10);
+    var m = MONTHS_MAP[parts[1]] || 0;
+    var y = parseInt(parts[2], 10);
+    return y * 10000 + m * 100 + d;
+  }
+
+  rows.sort(function(a, b) { return dateKey(b[0]) - dateKey(a[0]); }); // descending
+  dataRange.setValues(rows);
+}
+
 function getSheet_() {
   var ss = SpreadsheetApp.openById(SHEET_ID);
   var sh = ss.getSheetByName(TAB_NAME);
@@ -371,7 +397,17 @@ function doPost(e) {
       sheetRow = 2;
     }
 
+    // ── Sort all data rows by date descending (latest first) ──────────
+    sortFuelSheetByDate_(sheet);
     SpreadsheetApp.flush();
+
+    // After sort, find the row where our date now lives
+    var allRows2 = sheet.getDataRange().getValues();
+    sheetRow = 2; // fallback
+    for (var si = 1; si < allRows2.length; si++) {
+      if (normalizeCellDate_(allRows2[si][0]) === date) { sheetRow = si + 1; break; }
+    }
+
     var saved    = sheet.getRange(sheetRow, 1, 1, 6).getValues()[0];
     var sDate    = normalizeCellDate_(saved[0]);
     var sP       = parseFloat(saved[1]);
@@ -536,4 +572,15 @@ function fixAllDateFormats() {
   }
   SpreadsheetApp.flush();
   Logger.log('Done.');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// ONE-TIME: Sort existing fuel sheet rows by date descending
+// Run this ONCE manually from Apps Script editor to fix current order
+// ════════════════════════════════════════════════════════════════════
+function fixSortFuelSheet() {
+  var sheet = getSheet_();
+  sortFuelSheetByDate_(sheet);
+  SpreadsheetApp.flush();
+  Logger.log('Fuel sheet sorted by date descending. Done.');
 }

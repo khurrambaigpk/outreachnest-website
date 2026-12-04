@@ -2394,23 +2394,13 @@ export default {
               if (Array.isArray(hist) && hist.length > 0) {
                 const latest = hist[0];
                 if (latest.petrol > 200) {
-                  // Fix stale KV swap: if ldo missing/null but kerosene looks like LDO value (<230),
-                  // the KV data has old swapped values. Use Sheet-authoritative hardcoded fallback instead.
-                  let kvLdo = latest.ldo || null;
-                  let kvKero = latest.kerosene;
-                  let kvLpg = latest.lpg;
-                  if (!kvLdo && kvKero && kvKero < 230) {
-                    // KV has swapped data: kerosene slot has LDO value, lpg slot has kerosene value
-                    // Discard this KV entry — will fall through to hardcoded fallback below
-                  } else {
-                    fuelResult = {
-                      petrol: latest.petrol, diesel: latest.diesel,
-                      ldo: kvLdo,
-                      kerosene: kvKero, lpg: kvLpg,
-                      effective: latest.effective || '', source: 'kv-cache',
-                      manualUpdate: true, savedAt: Date.now()
-                    };
-                  }
+                  fuelResult = {
+                    petrol: latest.petrol, diesel: latest.diesel,
+                    ldo: latest.ldo || null,
+                    kerosene: latest.kerosene, lpg: latest.lpg,
+                    effective: latest.effective || '', source: 'kv-cache',
+                    manualUpdate: true, savedAt: Date.now()
+                  };
                 }
               }
             }

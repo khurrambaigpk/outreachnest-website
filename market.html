@@ -791,13 +791,8 @@ var FUEL_HISTORY = [
     .then(function(data){
       if(!data.ok || !data.history || !data.history.length) return;
       FUEL_HISTORY = data.history;
-      // Update fallback from latest entry — include ldo so card stays visible
-      var h = FUEL_HISTORY[0];
-      FUEL_FALLBACK = { petrol: h.petrol, diesel: h.diesel,
-                        kerosene: h.kerosene || 257.67, lpg: h.lpg || 294.08,
-                        ldo: h.ldo || null, effective: h.effective };
-      // Re-render both displays with authoritative data
-      renderFuelCard();
+      // Only re-render history table — do NOT touch fuel card
+      // Card is already rendered correctly by /api/fuel above
       renderFuelHistory();
     })
     .catch(function(){ /* network error — hardcoded fallback already rendered */ });

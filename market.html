@@ -1975,30 +1975,17 @@ async function fadmSave(){
     var resp = await fetch('/api/fuel-update', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Referer': window.location.href },
-      body: JSON.stringify({ petrol, diesel, ldo: ldo||null, kerosene: kerosene||null, lpg: lpg||null, effective: dateVal, source: 'manual' })
+      body: JSON.stringify({ secret: FADM_PASS_HASH, petrol, diesel, ldo: ldo||null, kerosene: kerosene||null, lpg: lpg||null, effective: dateVal, source: 'manual', date: dateStr })
     });
     var result = await resp.json();
     if(!result.ok) throw new Error(result.error || 'Save failed');
 
-    // Reload history from API so both displays use the same authoritative KV data
-    var histResp = await fetch('/api/fuel-history', { headers: { 'Referer': window.location.href } });
-    var histData = await histResp.json();
-    if(histData.ok && histData.history && histData.history.length) {
-      FUEL_HISTORY = histData.history;
-      var h0 = FUEL_HISTORY[0];
-      FUEL_FALLBACK = { petrol:h0.petrol, diesel:h0.diesel, ldo:h0.ldo||null, kerosene:h0.kerosene||null, lpg:h0.lpg||null, effective:h0.effective };
-    } else {
-      // Fallback: update in-memory array if API unavailable
-      var newEntry = { date: dateStr, effective: dateVal, petrol, diesel, ldo: ldo||null, kerosene: kerosene||null, lpg: lpg||null };
-      FUEL_HISTORY = FUEL_HISTORY.filter(function(h){ return h.effective !== dateVal && h.date !== dateStr; });
-      var newTime = new Date(dateVal).getTime();
-      var insertIdx = FUEL_HISTORY.findIndex(function(h){ return new Date(h.effective||h.date).getTime() < newTime; });
-      if(insertIdx === -1) FUEL_HISTORY.push(newEntry);
-      else FUEL_HISTORY.splice(insertIdx, 0, newEntry);
-      var h0 = FUEL_HISTORY[0];
-      FUEL_FALLBACK = { petrol:h0.petrol, diesel:h0.diesel, ldo:h0.ldo||null, kerosene:h0.kerosene||null, lpg:h0.lpg||null, effective:h0.effective||dateVal };
-    }
-    renderFuel(FUEL_FALLBACK);
+    // Update in-memory history array only — do NOT touch fuel card
+    var newEntry = { date: dateStr, effective: dateVal, petrol, diesel, ldo: ldo||null, kerosene: kerosene||null, lpg: lpg||null };
+    FUEL_HISTORY = FUEL_HISTORY.filter(function(h){ return h.effective !== dateVal && h.date !== dateStr; });
+    var newTime = new Date(dateVal).getTime();
+    var insertIdx = FUEL_HISTORY.findIndex(function(h){ return new Date(h.effective||h.date).getTime() < newTime; });
+    if(insertIdx === -1) FUEL_HISTORY.push(newEntry); else FUEL_HISTORY.splice(insertIdx, 0, newEntry);
     renderFuelHistory();
 
     document.getElementById('fadm-status').innerHTML='<span style="color:#4ade80">✅ '+dateStr+' — current prices aur history dono sync ho gaye!</span>';

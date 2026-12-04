@@ -609,7 +609,7 @@ fetch('https://api.exchangerate-api.com/v4/latest/USD')
     PAIRS.forEach(function(p){
       var rate = p.code==='USD' ? pkr : (pkr/(rates[p.code]||1));
       html+='<div class="row"><div class="row-label"><span class="row-flag">'+p.flag+'</span>'+p.name+' ('+p.code+')</div>'
-        +'<div><span class="row-val">Rs'+fmt(rate,2)+'</span></div></div>';
+        +'<div><span class="row-val">'+fmt(rate,2)+'</span><span style="font-size:11px;font-weight:400;color:var(--muted)"> (Rs.)</span></div></div>';
       if(p.code==='USD') _tickerData.rates.USD_PKR=rate;
       if(p.code==='EUR') _tickerData.rates.EUR_PKR=rate;
       if(p.code==='GBP') _tickerData.rates.GBP_PKR=rate;

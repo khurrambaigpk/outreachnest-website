@@ -718,11 +718,11 @@ fetch('/api/fuel', {headers:{'Referer':window.location.href}})
 
 function renderFuel(d){
   var items=[
-    {key:'petrol',  icon:'🟡',name:'Petrol (MS)',           unit:'/ litre'},
-    {key:'diesel',  icon:'🔴',name:'Hi-Speed Diesel (HSD)', unit:'/ litre'},
-    {key:'ldo',     icon:'🟤',name:'Light Diesel (LDO)',    unit:'/ litre'},
-    {key:'kerosene',icon:'🔵',name:'Kerosene (SKO)',        unit:'/ litre'},
-    {key:'lpg',     icon:'🟠',name:'LPG',                  unit:'/ kg'},
+    {key:'petrol',  icon:'🟡',name:'Petrol (MS)',           unit:'Rs./Ltr'},
+    {key:'diesel',  icon:'🔴',name:'Hi-Speed Diesel (HSD)', unit:'Rs./Ltr'},
+    {key:'ldo',     icon:'🟤',name:'Light Diesel (LDO)',    unit:'Rs./Ltr'},
+    {key:'kerosene',icon:'🔵',name:'Kerosene (SKO)',        unit:'Rs./Ltr'},
+    {key:'lpg',     icon:'🟠',name:'LPG',                  unit:'Rs./kg'},
   ];
   var html='';
   items.forEach(function(item){
@@ -730,8 +730,8 @@ function renderFuel(d){
     var unit = item.unit || '/ litre';
     if(!price && item.key!=='ldo') return;
     if(item.key==='ldo' && !price) return;
-    html+='<div class="row"><div class="row-label">'+item.icon+' '+item.name+'</div>'
-      +'<div><span class="row-val">Rs'+fmt(price,2)+'</span><span class="row-unit">'+unit+'</span></div></div>';
+    html+='<div class="row"><div class="row-label">'+item.icon+' '+item.name+' <span style="font-size:11px;font-weight:400;color:var(--muted)">'+unit+'</span></div>'
+      +'<div><span class="row-val">'+fmt(price,2)+'</span></div></div>';
   });
   // Date display — format YYYY-MM-DD to readable
   var dateStr = '—';

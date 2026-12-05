@@ -584,3 +584,95 @@ function fixSortFuelSheet() {
   SpreadsheetApp.flush();
   Logger.log('Fuel sheet sorted by date descending. Done.');
 }
+
+// ════════════════════════════════════════════════════════════════════
+// ONE-TIME: Fix incorrect LDO, Kerosene, HSD values based on
+// OGRA official price history (cross-verified from ograprices.com)
+// Run ONCE from Apps Script editor then ignore.
+// ════════════════════════════════════════════════════════════════════
+function fixFuelSheetData() {
+  var sheet = getSheet_();
+  var data = sheet.getDataRange().getValues();
+
+  // Correct values per OGRA official data
+  // Format: 'Date string': [Petrol, HSD, LDO, Kerosene]
+  // null = keep existing value
+  var corrections = {
+    '4 Dec 2026':  [311,    342,    207.27, 257.67],
+    '2 Dec 2026':  [310,    340,    207.27, 257.67],
+    '1 Dec 2026':  [310,    341,    207.27, 257.67],
+    '28 Nov 2026': [312,    346,    207.27, 257.67],
+    '27 Nov 2026': [313,    346,    207.27, 257.67],
+    '26 Nov 2026': [314,    346,    207.27, 257.67],
+    '25 Nov 2026': [318,    346,    207.27, 257.67],
+    '24 Nov 2026': [319,    357,    207.27, 257.67],
+    '21 Nov 2026': [322,    360,    251.37, 308.52],
+    '20 Nov 2026': [323,    355,    251.37, 308.52],
+    '19 Nov 2026': [322,    355,    251.37, 308.52],
+    '18 Nov 2026': [325,    358,    251.37, 308.52],
+    '17 Nov 2026': [328,    358,    251.37, 308.52],
+    '14 Nov 2026': [330,    360,    251.37, 308.52],
+    '13 Nov 2026': [332,    360,    251.37, 308.52],
+    '12 Nov 2026': [335,    364,    251.37, 308.52],
+    '11 Nov 2026': [338,    371,    251.37, 323.67],
+    '7 Nov 2026':  [346,    378,    269.09, 323.67],
+    '6 Nov 2026':  [352.59, 382.25, 269.09, 323.67],
+    '5 Nov 2026':  [362,    387.81, 269.09, 323.67],
+    '4 Nov 2026':  [369.06, 391.52, 269.09, 323.67],
+    '3 Nov 2026':  [374.51, 395.2,  269.09, 323.67],
+    '31 Oct 2026': [377.91, 402.96, 275.24, 330.96],
+  };
+
+  var updated = 0;
+  var log = [];
+
+  for (var i = 1; i < data.length; i++) {
+    var dateVal = data[i][0];
+    var dateStr = '';
+    if (dateVal instanceof Date) {
+      var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      dateStr = dateVal.getDate() + ' ' + months[dateVal.getMonth()] + ' ' + dateVal.getFullYear();
+    } else {
+      dateStr = String(dateVal).trim();
+    }
+
+    if (!corrections[dateStr]) continue;
+
+    var corr = corrections[dateStr];
+    var row = i + 1;
+    var rowData = data[i];
+    var changes = [];
+
+    // B=Petrol, C=HSD, D=LDO, E=Kerosene
+    if (corr[0] !== null && Number(rowData[1]) !== corr[0]) {
+      sheet.getRange(row, 2).setValue(corr[0]);
+      changes.push('Petrol: ' + rowData[1] + '→' + corr[0]);
+    }
+    if (corr[1] !== null && Number(rowData[2]) !== corr[1]) {
+      sheet.getRange(row, 3).setValue(corr[1]);
+      changes.push('HSD: ' + rowData[2] + '→' + corr[1]);
+    }
+    if (corr[2] !== null && Number(rowData[3]) !== corr[2]) {
+      sheet.getRange(row, 4).setValue(corr[2]);
+      changes.push('LDO: ' + rowData[3] + '→' + corr[2]);
+    }
+    if (corr[3] !== null && Number(rowData[4]) !== corr[3]) {
+      sheet.getRange(row, 5).setValue(corr[3]);
+      changes.push('Kero: ' + rowData[4] + '→' + corr[3]);
+    }
+
+    if (changes.length > 0) {
+      log.push(dateStr + ': ' + changes.join(', '));
+      updated++;
+    }
+  }
+
+  SpreadsheetApp.flush();
+
+  var msg = updated > 0
+    ? '✅ Fixed ' + updated + ' rows:\n\n' + log.join('\n')
+    : '✅ No changes needed — all values already correct.';
+
+  Logger.log(msg);
+  SpreadsheetApp.getUi().alert(msg);
+}

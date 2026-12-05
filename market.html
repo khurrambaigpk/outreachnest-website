@@ -788,7 +788,9 @@ function fetchLpgLive() {
           ? '<a href="'+l.sourceUrl+'" target="_blank" rel="noopener" style="color:#4a7a6a">source</a>'
           : '';
         var effDate = l.effectiveDate ? '📅 '+l.effectiveDate+' · ' : '';
-        metaEl.innerHTML = effDate + verBadge + (srcLink ? ' · '+srcLink : '');
+        var ograBadge = '<span style="color:#22c55e;font-weight:700">OGRA Producer Price</span>'
+          + '<span style="color:var(--muted);font-weight:400"> (deregulated — consumer price may vary)</span>';
+        metaEl.innerHTML = ograBadge + '<br>' + effDate + verBadge + (srcLink ? ' · '+srcLink : '');
         metaEl.style.display = 'block';
       }
     })

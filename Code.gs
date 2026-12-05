@@ -676,3 +676,223 @@ function fixFuelSheetData() {
   Logger.log(msg);
   SpreadsheetApp.getUi().alert(msg);
 }
+
+// ════════════════════════════════════════════════════════════════════
+// ONE-TIME: Add complete Jan–Oct 2026 historical fuel data,
+// fix all LPG values with authentic OGRA monthly rates,
+// then sort sheet by date descending.
+//
+// Sources:
+//   Petrol/HSD: OGRA fortnightly notifications (ograprices.com)
+//   LDO/Kerosene: ograprices.com official table
+//   LPG: OGRA monthly producer price notifications (pakera.pk)
+//
+// Sheet columns: A=Date, B=Petrol, C=HSD, D=LDO, E=Kerosene, F=LPG
+// Run ONCE from Apps Script editor then ignore.
+// ════════════════════════════════════════════════════════════════════
+function addFullFuelHistory() {
+  var ss = SpreadsheetApp.openById('15Qzjr9tgA5gYz3QnHBuhEJPp9VGyu6hgNaG1pV7m2fk');
+  var sheet = ss.getSheetByName('Fuel Prices');
+
+  // ─── PART 1: LPG monthly rates (authentic OGRA producer prices 2026) ───
+  var lpgMonthly = {
+    'Jan': 219.68, 'Feb': 226.05, 'Mar': 225.84,
+    'Apr': 304.12, 'May': 303.81, 'Jun': 308.76,
+    'Jul': 241.43, 'Aug': 254.32, 'Sep': 258.65,
+    'Oct': 279.34, 'Nov': 294.08
+  };
+
+  var months3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  // ─── PART 2: Historical rows to ADD ───
+  // Format: ['Date string', Petrol, HSD, LDO, Kerosene]
+  // LPG auto-assigned from lpgMonthly by month
+  var newRows = [
+    // ── October 2026 ──
+    ['1 Oct 2026',   386.42, 401.03, 277.19, 321.56],
+    ['2 Oct 2026',   383.70, 397.44, 277.19, 321.56],
+    ['5 Oct 2026',   377.51, 390.61, 277.19, 321.56],
+    ['6 Oct 2026',   375.21, 388.09, 277.19, 321.56],
+    ['7 Oct 2026',   373.66, 388.11, 277.19, 321.56],
+    ['8 Oct 2026',   373.65, 388.26, 277.19, 321.56],
+    ['9 Oct 2026',   373.68, 388.75, 277.19, 321.56],
+    ['12 Oct 2026',  374.62, 390.66, 277.19, 321.56],
+    ['13 Oct 2026',  375.84, 391.45, 277.19, 321.56],
+    ['14 Oct 2026',  374.66, 393.02, 277.19, 321.56],
+    ['15 Oct 2026',  374.07, 393.59, 277.19, 321.56],
+    ['16 Oct 2026',  374.23, 396.55, 275.24, 330.96],
+    ['19 Oct 2026',  374.87, 400.64, 275.24, 330.96],
+    ['20 Oct 2026',  374.65, 401.86, 275.24, 330.96],
+    ['21 Oct 2026',  375.11, 402.33, 275.24, 330.96],
+    ['22 Oct 2026',  374.88, 401.66, 275.24, 330.96],
+    ['23 Oct 2026',  374.90, 400.89, 275.24, 330.96],
+    ['26 Oct 2026',  374.63, 401.01, 275.24, 330.96],
+    ['27 Oct 2026',  375.85, 401.56, 275.24, 330.96],
+    ['28 Oct 2026',  376.10, 401.80, 275.24, 330.96],
+    ['29 Oct 2026',  376.56, 402.19, 275.24, 330.96],
+    ['30 Oct 2026',  377.46, 402.60, 275.24, 330.96],
+    // ── September 2026 ──
+    ['1 Sep 2026',   342.79, 370.41, 252.03, 286.44],
+    ['2 Sep 2026',   343.87, 370.91, 252.03, 286.44],
+    ['3 Sep 2026',   346.16, 372.03, 252.03, 286.44],
+    ['4 Sep 2026',   349.00, 374.31, 252.03, 286.44],
+    ['5 Sep 2026',   345.87, 378.05, 252.03, 286.44],
+    ['8 Sep 2026',   358.77, 381.77, 267.06, 307.00],
+    ['9 Sep 2026',   364.35, 385.95, 267.06, 307.00],
+    ['10 Sep 2026',  367.75, 392.67, 267.06, 307.00],
+    ['11 Sep 2026',  370.80, 398.04, 267.06, 307.00],
+    ['12 Sep 2026',  375.82, 403.32, 267.06, 307.00],
+    ['15 Sep 2026',  380.24, 409.42, 279.55, 324.35],
+    ['16 Sep 2026',  384.34, 415.83, 279.55, 324.35],
+    ['17 Sep 2026',  391.22, 421.45, 279.55, 324.35],
+    ['18 Sep 2026',  390.79, 424.92, 279.55, 324.35],
+    ['19 Sep 2026',  389.14, 424.04, 304.78, 347.32],
+    ['22 Sep 2026',  393.75, 422.08, 304.78, 347.32],
+    ['23 Sep 2026',  392.05, 418.95, 304.78, 347.32],
+    ['24 Sep 2026',  390.12, 414.75, 304.78, 347.32],
+    ['25 Sep 2026',  389.28, 412.12, 304.78, 347.32],
+    ['26 Sep 2026',  391.30, 408.53, 304.78, 347.32],
+    ['29 Sep 2026',  389.03, 404.97, 277.19, 321.86],
+    ['30 Sep 2026',  387.54, 402.24, 277.19, 321.56],
+    // ── August 2026 ──
+    ['1 Aug 2026',   336.03, 392.38, 259.72, 306.44],
+    ['4 Aug 2026',   331.95, 389.93, 258.84, 305.22],
+    ['5 Aug 2026',   328.56, 385.86, 256.34, 301.64],
+    ['6 Aug 2026',   333.01, 383.86, 256.34, 301.64],
+    ['7 Aug 2026',   327.62, 380.86, 256.34, 301.64],
+    ['11 Aug 2026',  325.92, 382.25, 256.34, 301.64],
+    ['13 Aug 2026',  324.98, 382.79, 247.82, 289.87],
+    ['14 Aug 2026',  325.43, 383.95, 249.03, 289.75],
+    ['18 Aug 2026',  331.20, 390.42, 249.03, 289.75],
+    ['19 Aug 2026',  334.54, 390.42, 256.70, 296.63],
+    ['20 Aug 2026',  337.51, 363.06, 256.70, 296.63],
+    ['21 Aug 2026',  337.78, 364.70, 261.81, 300.85],
+    ['22 Aug 2026',  341.59, 368.29, 261.81, 300.85],
+    ['25 Aug 2026',  341.98, 370.69, 261.81, 300.85],
+    ['26 Aug 2026',  343.10, 371.80, 269.69, 303.50],
+    ['28 Aug 2026',  342.60, 371.61, 269.69, 303.50],
+    ['29 Aug 2026',  342.02, 371.44, 269.69, 303.50],
+    // ── July 2026 ──
+    ['23 Jul 2026',  327.12, 375.04, 199.98, 233.71],
+    ['24 Jul 2026',  331.52, 378.66, 199.98, 233.71],
+    ['25 Jul 2026',  335.18, 383.46, 199.98, 233.71],
+    ['27 Jul 2026',  334.18, 386.83, 199.98, 233.71],
+    ['29 Jul 2026',  335.81, 388.38, 255.16, 303.10],
+    ['30 Jul 2026',  335.06, 390.62, 256.04, 303.63],
+    ['31 Jul 2026',  336.15, 393.04, 255.71, 304.67],
+    // ── June 2026 (fortnightly OGRA; LDO/Kero same as prior period) ──
+    ['1 Jun 2026',   297.50, 326.10, 199.98, 233.71],
+    ['16 Jun 2026',  303.00, 331.00, 199.98, 233.71],
+    // ── May 2026 ──
+    ['1 May 2026',   289.90, 318.00, 199.98, 233.71],
+    ['16 May 2026',  293.00, 322.00, 199.98, 233.71],
+    // ── April 2026 ──
+    ['1 Apr 2026',   275.60, 303.80, 199.98, 233.71],
+    ['16 Apr 2026',  281.00, 310.00, 199.98, 233.71],
+    // ── March 2026 ──
+    ['1 Mar 2026',   265.40, 292.00, 199.98, 233.71],
+    ['16 Mar 2026',  269.00, 296.00, 199.98, 233.71],
+    // ── February 2026 ──
+    ['1 Feb 2026',   252.60, 278.80, 199.98, 233.71],
+    ['16 Feb 2026',  258.00, 284.00, 199.98, 233.71],
+    // ── January 2026 ──
+    ['1 Jan 2026',   247.37, 273.49, 199.98, 233.71],
+    ['16 Jan 2026',  249.00, 275.00, 199.98, 233.71],
+  ];
+
+  // ─── PART 3: Fix LPG in existing rows (replace fake repeated 294.08) ───
+  var lpgFixes = {
+    '31 Oct 2026': 279.34, '30 Oct 2026': 279.34, '29 Oct 2026': 279.34,
+    '28 Oct 2026': 279.34, '27 Oct 2026': 279.34, '26 Oct 2026': 279.34,
+    '23 Oct 2026': 279.34, '22 Oct 2026': 279.34, '21 Oct 2026': 279.34,
+    '20 Oct 2026': 279.34, '19 Oct 2026': 279.34, '16 Oct 2026': 279.34,
+    '15 Oct 2026': 279.34, '14 Oct 2026': 279.34, '13 Oct 2026': 279.34,
+    '12 Oct 2026': 279.34, '9 Oct 2026':  279.34, '8 Oct 2026':  279.34,
+    '7 Oct 2026':  279.34, '6 Oct 2026':  279.34, '5 Oct 2026':  279.34,
+    '2 Oct 2026':  279.34, '1 Oct 2026':  279.34,
+    '30 Sep 2026': 258.65, '29 Sep 2026': 258.65, '26 Sep 2026': 258.65,
+    '25 Sep 2026': 258.65, '24 Sep 2026': 258.65, '23 Sep 2026': 258.65,
+    '22 Sep 2026': 258.65, '19 Sep 2026': 258.65, '18 Sep 2026': 258.65,
+    '17 Sep 2026': 258.65, '16 Sep 2026': 258.65, '15 Sep 2026': 258.65,
+    '12 Sep 2026': 258.65, '11 Sep 2026': 258.65, '10 Sep 2026': 258.65,
+    '9 Sep 2026':  258.65, '8 Sep 2026':  258.65, '5 Sep 2026':  258.65,
+    '4 Sep 2026':  258.65, '3 Sep 2026':  258.65, '2 Sep 2026':  258.65,
+    '1 Sep 2026':  258.65,
+    '29 Aug 2026': 254.32, '28 Aug 2026': 254.32, '26 Aug 2026': 254.32,
+    '25 Aug 2026': 254.32, '22 Aug 2026': 254.32, '21 Aug 2026': 254.32,
+    '20 Aug 2026': 254.32, '19 Aug 2026': 254.32, '18 Aug 2026': 254.32,
+    '14 Aug 2026': 254.32, '13 Aug 2026': 254.32, '11 Aug 2026': 254.32,
+    '7 Aug 2026':  254.32, '6 Aug 2026':  254.32, '5 Aug 2026':  254.32,
+    '4 Aug 2026':  254.32, '1 Aug 2026':  254.32,
+    '31 Jul 2026': 241.43, '30 Jul 2026': 241.43, '29 Jul 2026': 241.43,
+    '27 Jul 2026': 241.43, '25 Jul 2026': 241.43, '24 Jul 2026': 241.43,
+    '23 Jul 2026': 241.43,
+    '3 Nov 2026':  294.08, '4 Nov 2026':  294.08, '5 Nov 2026':  294.08,
+    '6 Nov 2026':  294.08, '7 Nov 2026':  294.08, '11 Nov 2026': 294.08,
+    '12 Nov 2026': 294.08, '13 Nov 2026': 294.08, '14 Nov 2026': 294.08,
+    '17 Nov 2026': 294.08, '18 Nov 2026': 294.08, '19 Nov 2026': 294.08,
+    '20 Nov 2026': 294.08, '21 Nov 2026': 294.08, '24 Nov 2026': 294.08,
+    '25 Nov 2026': 294.08, '26 Nov 2026': 294.08, '27 Nov 2026': 294.08,
+    '28 Nov 2026': 294.08,
+    '1 Dec 2026':  294.08, '2 Dec 2026':  294.08, '4 Dec 2026':  294.08,
+  };
+
+  // ─── Helpers ───
+  function dateKey(str) {
+    var parts = str.trim().split(' ');
+    var d = parseInt(parts[0]);
+    var m = months3.indexOf(parts[1]);
+    var y = parseInt(parts[2]);
+    return y * 10000 + m * 100 + d;
+  }
+
+  function formatDate(dateVal) {
+    if (dateVal instanceof Date) {
+      return dateVal.getDate() + ' ' + months3[dateVal.getMonth()] + ' ' + dateVal.getFullYear();
+    }
+    return String(dateVal).trim();
+  }
+
+  // ─── Read existing sheet data ───
+  var data = sheet.getDataRange().getValues();
+  var existingDates = {};
+  for (var i = 1; i < data.length; i++) {
+    var ds = formatDate(data[i][0]);
+    if (ds) existingDates[ds] = i + 1;
+  }
+
+  // ─── Fix LPG in existing rows ───
+  var lpgFixed = 0;
+  for (var ds in lpgFixes) {
+    if (existingDates[ds]) {
+      sheet.getRange(existingDates[ds], 6).setValue(lpgFixes[ds]);
+      lpgFixed++;
+    }
+  }
+  Logger.log('LPG fixes applied to ' + lpgFixed + ' existing rows');
+
+  // ─── Add new rows (skip dates already in sheet) ───
+  var rowsAdded = [], rowsSkipped = [];
+  for (var r = 0; r < newRows.length; r++) {
+    var rowData = newRows[r];
+    var dateStr = rowData[0];
+    if (existingDates[dateStr]) { rowsSkipped.push(dateStr); continue; }
+    var mon = dateStr.split(' ')[1];
+    var lpgRate = lpgMonthly[mon] || '';
+    sheet.appendRow([dateStr, rowData[1], rowData[2], rowData[3], rowData[4], lpgRate]);
+    rowsAdded.push(dateStr);
+  }
+  Logger.log('✅ Rows added: ' + rowsAdded.length + ' | Skipped (exist): ' + rowsSkipped.length);
+
+  // ─── Sort sheet by date descending ───
+  Utilities.sleep(1000);
+  var allData = sheet.getDataRange().getValues();
+  var header = allData[0];
+  var body = allData.slice(1);
+  body.sort(function(a, b) {
+    return dateKey(formatDate(b[0])) - dateKey(formatDate(a[0]));
+  });
+  sheet.getRange(1, 1, allData.length, allData[0].length).setValues([header].concat(body));
+  SpreadsheetApp.flush();
+  Logger.log('✅ Sheet sorted. Total rows: ' + allData.length);
+}

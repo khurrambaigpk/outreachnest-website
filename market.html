@@ -709,12 +709,14 @@ fetch('/api/fuel', {headers:{'Referer':window.location.href}})
     renderFuelHistory();
     _tickerData.fuel={petrol:d.petrol,diesel:d.diesel,kerosene:d.kerosene,lpg:d.lpg,ldo:d.ldo};
     buildTicker();
+    fetchLpgLive(); // overlay live LPG rate on top of sheet data
   })
   .catch(function(){
     renderFuel(FUEL_FALLBACK);
     renderFuelHistory();
     _tickerData.fuel={petrol:FUEL_FALLBACK.petrol,diesel:FUEL_FALLBACK.diesel,kerosene:FUEL_FALLBACK.kerosene,lpg:FUEL_FALLBACK.lpg,ldo:FUEL_FALLBACK.ldo};
     buildTicker();
+    fetchLpgLive(); // still try live LPG even on fuel fallback
   });
 
 function renderFuel(d){
@@ -723,7 +725,7 @@ function renderFuel(d){
     {key:'diesel',  icon:'🔴',name:'Hi-Speed Diesel (HSD)', unit:'Rs./Ltr'},
     {key:'ldo',     icon:'🟤',name:'Light Diesel (LDO)',    unit:'Rs./Ltr'},
     {key:'kerosene',icon:'🔵',name:'Kerosene (SKO)',        unit:'Rs./Ltr'},
-    {key:'lpg',     icon:'🟠',name:'LPG <span style="font-size:10px;font-weight:400;color:var(--muted)">(market rate)</span>', unit:'Rs./kg'},
+    {key:'lpg',     icon:'🟠',name:'LPG', unit:'Rs./kg', isLpg:true},
   ];
   var html='';
   items.forEach(function(item){
@@ -731,6 +733,14 @@ function renderFuel(d){
     var unit = item.unit || '/ litre';
     if(!price && item.key!=='ldo') return;
     if(item.key==='ldo' && !price) return;
+    if(item.isLpg) {
+      // LPG rendered separately via fetchLpgLive() — placeholder here
+      html+='<div class="row" id="lpg-live-row"><div class="row-label">🟠 LPG</div>'
+        +'<div><span class="row-val" id="lpg-live-val">'+fmt(price,2)+'</span>'
+        +'<span style="font-size:11px;font-weight:400;color:var(--muted)" id="lpg-live-unit"> (Rs./kg)</span></div></div>'
+        +'<div id="lpg-live-meta" style="font-size:10px;color:var(--muted);padding:2px 0 6px 0;display:none"></div>';
+      return;
+    }
     html+='<div class="row"><div class="row-label">'+item.icon+' '+item.name+'</div>'
       +'<div><span class="row-val">'+fmt(price,2)+'</span><span style="font-size:11px;font-weight:400;color:var(--muted)"> ('+unit+')</span></div></div>';
   });
@@ -752,6 +762,37 @@ function renderFuel(d){
       +' &nbsp;·&nbsp; '+srcLabel
       +'</div>';
   document.getElementById('fuel-body').innerHTML=html;
+}
+
+// ── LPG Live Fetch ───────────────────────────────────────────────────
+// Fetches daily-updated LPG rate from Apps Script (fetched from pakpetrolprice + pakera)
+// Falls back to sheet data if unavailable
+var GAS_API = 'https://script.google.com/macros/s/AKfycbzHC_yLV0nAWrqd3RA7Sg71eMgkE7KA0_eiNAH6e_Xmvj7LNt_mKr7bRfTJeqIrGfQ/exec';
+function fetchLpgLive() {
+  fetch(GAS_API + '?type=lpg')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d.ok || !d.lpg || !d.lpg.ratePerKg) return;
+      var l = d.lpg;
+      var valEl  = document.getElementById('lpg-live-val');
+      var metaEl = document.getElementById('lpg-live-meta');
+      if(!valEl) return;
+      valEl.textContent = l.ratePerKg.toFixed(2);
+      // Update ticker
+      if(_tickerData.fuel) { _tickerData.fuel.lpg = l.ratePerKg; buildTicker(); }
+      if(metaEl) {
+        var verBadge = l.verified
+          ? '<span style="color:#22c55e">✓ verified</span>'
+          : '<span style="color:#fbbf24">⚠ unverified</span>';
+        var srcLink = l.sourceUrl
+          ? '<a href="'+l.sourceUrl+'" target="_blank" rel="noopener" style="color:#4a7a6a">source</a>'
+          : '';
+        var effDate = l.effectiveDate ? '📅 '+l.effectiveDate+' · ' : '';
+        metaEl.innerHTML = effDate + verBadge + (srcLink ? ' · '+srcLink : '');
+        metaEl.style.display = 'block';
+      }
+    })
+    .catch(function(){ /* silent — sheet fallback already shown */ });
 }
 
 // ── Fuel Price History ────────────────────────────────────────────────

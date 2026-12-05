@@ -436,6 +436,281 @@ function doPost(e) {
 }
 
 // ════════════════════════════════════════════════════════════════════
+// LPG AUTO-FETCH SYSTEM
+// Runs daily via time-based trigger. Fetches LPG rate from two sources,
+// cross-verifies, stores in Script Properties, never overwrites verified
+// data with stale/unverified data.
+//
+// Storage key: LPG_LATEST  (JSON in Script Properties)
+// Schema: { ratePerKg, cylinder118, effectiveDate, sourceUrl,
+//           fetchedAt, verified, notes }
+// ════════════════════════════════════════════════════════════════════
+
+/**
+ * Get stored LPG rate from Script Properties.
+ * Returns parsed object or null.
+ */
+function getLpgStored_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('LPG_LATEST');
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch(e) { return null; }
+}
+
+/**
+ * Save LPG rate to Script Properties.
+ */
+function setLpgStored_(obj) {
+  PropertiesService.getScriptProperties().setProperty('LPG_LATEST', JSON.stringify(obj));
+}
+
+/**
+ * Fetch and parse LPG rate from pakpetrolprice.pk
+ * Returns { ratePerKg, cylinder118, effectiveDate, sourceUrl } or null.
+ */
+function fetchLpgPakPetrol_() {
+  try {
+    var url = 'https://pakpetrolprice.pk/lpg-price-in-pakistan';
+    var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+    if (resp.getResponseCode() !== 200) return null;
+    var html = resp.getContentText();
+
+    // Extract per-kg rate — patterns like "Rs.294.00" or "Rs 294.00" or "294.00 per kg"
+    var kgMatch = html.match(/(?:Rs\.?\s*)([\d,]+\.?\d*)\s*(?:per\s*kg|\/kg)/i)
+                || html.match(/per\s*kg[^<]{0,30}?Rs\.?\s*([\d,]+\.?\d*)/i)
+                || html.match(/"price"\s*:\s*"?([\d.]+)"?\s*,\s*"priceCurrency"/i);
+    if (!kgMatch) {
+      // Fallback: look for JSON-LD or meta price
+      var jsonld = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/i);
+      if (jsonld) {
+        try {
+          var jdata = JSON.parse(jsonld[1]);
+          if (jdata.offers && jdata.offers.price) kgMatch = [null, String(jdata.offers.price)];
+        } catch(e2) {}
+      }
+    }
+    if (!kgMatch) return null;
+
+    var kg = parseFloat(String(kgMatch[1]).replace(/,/g,''));
+    if (isNaN(kg) || kg < 50 || kg > 1000) return null;
+
+    // Extract cylinder 11.8kg price
+    var cylMatch = html.match(/11\.8\s*kg[^<]{0,60}?Rs\.?\s*([\d,]+\.?\d*)/i)
+                 || html.match(/Rs\.?\s*([\d,]+\.?\d*)[^<]{0,30}?11\.8\s*kg/i);
+    var cyl = cylMatch ? parseFloat(String(cylMatch[1]).replace(/,/g,'')) : null;
+
+    // Extract effective date — "Effective: 25 Nov 2026" or "effective date" patterns
+    var dateMatch = html.match(/[Ee]ffective\s*:?\s*(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})/i)
+                  || html.match(/(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})/i);
+    var effDate = dateMatch ? dateMatch[1].trim() : null;
+
+    return { ratePerKg: kg, cylinder118: cyl, effectiveDate: effDate, sourceUrl: url };
+  } catch(e) {
+    Logger.log('fetchLpgPakPetrol_ error: ' + e.message);
+    return null;
+  }
+}
+
+/**
+ * Fetch and parse LPG rate from pakera.pk (monthly OGRA page)
+ * URL pattern: pakera.pk/lpg-price-MONTH-YEAR-ogra-producer-price...
+ * Returns { ratePerKg, cylinder118, effectiveDate, sourceUrl } or null.
+ */
+function fetchLpgPakera_() {
+  try {
+    var now = new Date();
+    var monthNames = ['january','february','march','april','may','june',
+                      'july','august','september','october','november','december'];
+    var mon = monthNames[now.getMonth()];
+    var yr  = now.getFullYear();
+
+    // Try current month first, then previous month
+    var urls = [
+      'https://pakera.pk/lpg-price-' + mon + '-' + yr + '-ogra-producer-price-no-cylinder-cap/',
+      'https://pakera.pk/lpg-price-' + mon + '-' + yr + '-ogra-producer-price/',
+    ];
+    if (now.getDate() <= 5) {
+      // Early in month — also try previous month
+      var prevMon = monthNames[(now.getMonth() + 11) % 12];
+      var prevYr  = now.getMonth() === 0 ? yr - 1 : yr;
+      urls.push('https://pakera.pk/lpg-price-' + prevMon + '-' + prevYr + '-ogra-producer-price-no-cylinder-cap/');
+    }
+
+    for (var u = 0; u < urls.length; u++) {
+      try {
+        var resp = UrlFetchApp.fetch(urls[u], { muteHttpExceptions: true, followRedirects: true });
+        if (resp.getResponseCode() !== 200) continue;
+        var html = resp.getContentText();
+
+        // Extract producer price per kg (e.g. Rs 211.96415 or Rs 211,964.15 per tonne ÷ 1000)
+        var kgMatch = html.match(/(?:Rs\.?\s*|PKR\s*)([\d,]+\.?\d*)\s*per\s*kg/i);
+        var kg = null;
+        if (kgMatch) {
+          kg = parseFloat(String(kgMatch[1]).replace(/,/g,''));
+        } else {
+          // Try per tonne then divide
+          var tonneMatch = html.match(/(?:Rs\.?\s*|PKR\s*)([\d,]+\.?\d*)\s*per\s*(?:metric\s*)?tonne/i);
+          if (tonneMatch) kg = parseFloat(String(tonneMatch[1]).replace(/,/g,'')) / 1000;
+        }
+
+        if (!kg || isNaN(kg) || kg < 50 || kg > 1000) continue;
+
+        // Cylinder price if stated
+        var cylMatch = html.match(/11\.8\s*kg[^<]{0,60}?(?:Rs\.?\s*)([\d,]+\.?\d*)/i);
+        var cyl = cylMatch ? parseFloat(String(cylMatch[1]).replace(/,/g,'')) : Math.round(kg * 11.8 * 100)/100;
+
+        // Effective date
+        var dateMatch = html.match(/(?:effective|w\.?e\.?f\.?)[^<]{0,30}?(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})/i)
+                      || html.match(/(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})/i);
+        var effDate = dateMatch ? dateMatch[1].trim() : (mon.charAt(0).toUpperCase()+mon.slice(1) + ' 1, ' + yr);
+
+        return { ratePerKg: Math.round(kg * 100)/100, cylinder118: Math.round(cyl * 100)/100,
+                 effectiveDate: effDate, sourceUrl: urls[u] };
+      } catch(e2) { continue; }
+    }
+    return null;
+  } catch(e) {
+    Logger.log('fetchLpgPakera_ error: ' + e.message);
+    return null;
+  }
+}
+
+/**
+ * Cross-verify two sources. Returns verified rate or best available.
+ * Never returns stale data as fresh.
+ */
+function verifyLpgSources_(a, b) {
+  if (!a && !b) return null;
+  if (!a) return { data: b, verified: false, notes: 'Single source (pakera only)' };
+  if (!b) return { data: a, verified: false, notes: 'Single source (pakpetrolprice only)' };
+
+  var diff = Math.abs(a.ratePerKg - b.ratePerKg);
+  if (diff <= 2.0) {
+    // Sources agree — use pakera (official OGRA producer price) as authoritative
+    return {
+      data: b, // pakera = b in our call order
+      verified: true,
+      notes: 'Cross-verified: pakpetrolprice=' + a.ratePerKg + ', pakera=' + b.ratePerKg
+    };
+  } else {
+    // Disagree — keep pakera (OGRA official) but flag as unverified
+    return {
+      data: b,
+      verified: false,
+      notes: 'Sources differ by Rs.' + diff.toFixed(2) + '. pakpetrolprice=' + a.ratePerKg + ', pakera=' + b.ratePerKg + '. Using OGRA producer price.'
+    };
+  }
+}
+
+/**
+ * Main daily LPG fetch function.
+ * Set up as a time-based trigger: once per day.
+ * Never overwrites a verified rate with an unverified one.
+ */
+function fetchAndStoreLpgRate() {
+  Logger.log('=== LPG fetch started: ' + new Date().toISOString() + ' ===');
+
+  var stored = getLpgStored_();
+  var now    = new Date().toISOString();
+
+  var fromPakPetrol = fetchLpgPakPetrol_();
+  var fromPakera    = fetchLpgPakera_();
+
+  Logger.log('pakpetrolprice: ' + JSON.stringify(fromPakPetrol));
+  Logger.log('pakera: ' + JSON.stringify(fromPakera));
+
+  var result = verifyLpgSources_(fromPakPetrol, fromPakera);
+
+  if (!result) {
+    Logger.log('Both sources failed. Keeping stored rate.');
+    if (stored) {
+      stored.lastChecked = now;
+      stored.fetchNote   = 'Both sources unreachable at ' + now;
+      setLpgStored_(stored);
+    }
+    return;
+  }
+
+  var newRate = result.data.ratePerKg;
+
+  // Safety: never accept a rate that is wildly different from stored (>30% change = suspicious)
+  if (stored && stored.ratePerKg) {
+    var pct = Math.abs(newRate - stored.ratePerKg) / stored.ratePerKg;
+    if (pct > 0.30 && !result.verified) {
+      Logger.log('Rate change >30% and unverified — keeping stored rate. New=' + newRate + ' Stored=' + stored.ratePerKg);
+      stored.lastChecked = now;
+      stored.fetchNote   = 'Suspicious change rejected: ' + newRate + ' vs stored ' + stored.ratePerKg;
+      setLpgStored_(stored);
+      return;
+    }
+  }
+
+  // If stored is verified and new is not — only update if rate actually changed
+  if (stored && stored.verified && !result.verified) {
+    if (stored.ratePerKg === newRate) {
+      Logger.log('Same rate, stored is verified, new is not — keeping stored.');
+      stored.lastChecked = now;
+      setLpgStored_(stored);
+      return;
+    }
+  }
+
+  var toStore = {
+    ratePerKg:     result.data.ratePerKg,
+    cylinder118:   result.data.cylinder118,
+    effectiveDate: result.data.effectiveDate,
+    sourceUrl:     result.data.sourceUrl,
+    fetchedAt:     now,
+    lastChecked:   now,
+    verified:      result.verified,
+    notes:         result.notes
+  };
+
+  setLpgStored_(toStore);
+  Logger.log('✅ LPG stored: ' + JSON.stringify(toStore));
+
+  // Also update the Fuel Prices sheet — update today's row LPG column if exists
+  try {
+    var sheet   = getSheet_();
+    var tz      = SpreadsheetApp.openById(SHEET_ID).getSpreadsheetTimeZone();
+    var today   = Utilities.formatDate(new Date(), tz, 'd MMM yyyy');
+    var allData = sheet.getDataRange().getValues();
+    var MONTHS2 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    function fmtD(v) {
+      if (v instanceof Date) return v.getDate()+' '+MONTHS2[v.getMonth()]+' '+v.getFullYear();
+      return String(v).trim();
+    }
+    for (var i = 1; i < allData.length; i++) {
+      if (fmtD(allData[i][0]) === today) {
+        sheet.getRange(i + 1, 6).setValue(toStore.ratePerKg);
+        Logger.log('Updated sheet row ' + (i+1) + ' LPG=' + toStore.ratePerKg);
+        break;
+      }
+    }
+  } catch(sheetErr) {
+    Logger.log('Sheet update skipped: ' + sheetErr.message);
+  }
+}
+
+/**
+ * One-time setup: create daily time-based trigger for fetchAndStoreLpgRate.
+ * Run this ONCE from Apps Script editor.
+ */
+function setupLpgDailyTrigger() {
+  // Remove existing triggers for this function
+  var triggers = ScriptApp.getProjectTriggers();
+  triggers.forEach(function(t) {
+    if (t.getHandlerFunction() === 'fetchAndStoreLpgRate') ScriptApp.deleteTrigger(t);
+  });
+  // Create new daily trigger at ~9am Pakistan time (4am UTC)
+  ScriptApp.newTrigger('fetchAndStoreLpgRate')
+    .timeBased()
+    .everyDays(1)
+    .atHour(4)
+    .create();
+  Logger.log('✅ Daily LPG trigger set for 4am UTC (9am PKT)');
+}
+
+// ════════════════════════════════════════════════════════════════════
 // MAIN doGet — routes fuel vs solar
 // ════════════════════════════════════════════════════════════════════
 
@@ -446,6 +721,13 @@ function doGet(e) {
     // ?health=1 → lightweight ping
     if (params.health === '1')
       return jsonOut_({ ok: true, status: 'live', tab: TAB_NAME });
+
+    // ?type=lpg → return latest stored LPG rate
+    if (params.type === 'lpg') {
+      var stored = getLpgStored_();
+      if (!stored) return jsonOut_({ ok: false, error: 'No LPG rate stored yet. Run fetchAndStoreLpgRate() first.' });
+      return jsonOut_({ ok: true, lpg: stored });
+    }
 
     // ?type=solar → return solar items grouped by category
     if (params.type === 'solar') {

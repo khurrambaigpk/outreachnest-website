@@ -28,7 +28,7 @@
   --rad:14px;
 }
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;min-height:100vh}
-.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
 
 /* NAV */
 nav{background:#0d1a10;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:99}
@@ -59,7 +59,7 @@ nav{background:#0d1a10;border-bottom:1px solid var(--border);position:sticky;top
 .ticker-wrap{border-bottom:2px solid var(--border)}
 .ticker-bar{background:#0d1a10;border-bottom:1px solid rgba(30,53,35,.6);overflow:hidden;white-space:nowrap;display:flex;align-items:stretch;height:28px}
 .ticker-bar:last-child{border-bottom:none}
-.ticker-label{flex-shrink:0;display:flex;align-items:center;padding:0 10px;font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border-right:1px solid var(--border);min-width:72px;justify-content:center}
+.ticker-label{flex-shrink:0;display:flex;align-items:center;padding:0 10px;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-right:1px solid var(--border);min-width:76px;justify-content:center}
 .ticker-label.lbl-solar{color:#f59e0b;background:rgba(245,158,11,.1)}
 @keyframes solar-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
 #solar-live-dot.live{background:#4ade80!important;animation:solar-pulse 1.4s ease-in-out infinite}
@@ -68,14 +68,14 @@ nav{background:#0d1a10;border-bottom:1px solid var(--border);position:sticky;top
 .ticker-label.lbl-market{color:#4ade80;background:rgba(74,222,128,.08)}
 .ticker-scroll{flex:1;overflow:hidden;padding:0;display:flex;align-items:center;cursor:default}
 .ticker-track{display:inline-flex;gap:0;transform:translateX(0)}
-.ticker-item{padding:0 18px;font-size:11.5px;font-weight:600;color:var(--dim);border-right:1px solid rgba(30,53,35,.5);flex-shrink:0}
+.ticker-item{padding:0 16px;font-size:12px;font-weight:600;color:#c4dbc8;border-right:1px solid rgba(30,53,35,.5);flex-shrink:0}
 .tval{margin-left:4px;font-weight:700}
 .tval.up{color:var(--green)}
 .tval.dn{color:var(--red)}
 .tval.neu{color:var(--yellow)}
 
 /* HERO */
-.hero{padding:48px 0 32px;text-align:center}
+.hero{padding:36px 0 24px;text-align:center}
 .hero-badge{display:inline-block;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.25);color:var(--green);font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 14px;border-radius:20px;margin-bottom:16px;text-transform:uppercase}
 .hero h1{font-size:clamp(26px,5vw,42px);font-weight:800;line-height:1.15;color:#f0fdf4;margin-bottom:12px}
 .hero p{font-size:16px;color:var(--dim);max-width:580px;margin:0 auto 20px}
@@ -85,9 +85,9 @@ nav{background:#0d1a10;border-bottom:1px solid var(--border);position:sticky;top
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 
 /* GRID */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;padding:0 0 40px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:var(--rad);padding:20px;overflow:hidden}
-.card-title{font-size:13px;font-weight:700;color:var(--dim);letter-spacing:.05em;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;padding:0 0 48px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--rad);padding:22px 24px;overflow:hidden}
+.card-title{font-size:12px;font-weight:700;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between}
 .card-title .badge-src{font-size:10px;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0}
 
 /* ROWS */
@@ -156,6 +156,13 @@ nav{background:#0d1a10;border-bottom:1px solid var(--border);position:sticky;top
 footer{border-top:1px solid var(--border);padding:28px 0;text-align:center;font-size:12px;color:var(--muted)}
 footer a{color:#4a7a6a;text-decoration:none}
 
+/* TABLET */
+@media(min-width:761px) and (max-width:1024px){
+  .wrap{padding:0 20px}
+  .card{padding:18px 20px}
+  .hero{padding:30px 0 20px}
+  .grid{grid-template-columns:repeat(2,1fr);gap:16px}
+}
 /* MOBILE NAV */
 .menu-btn{display:none;background:none;border:none;cursor:pointer;padding:8px;flex-direction:column;gap:5px}
 .menu-btn span{display:block;width:24px;height:2.5px;background:#4ade80;border-radius:2px;transition:transform .25s,opacity .25s}
@@ -178,6 +185,11 @@ footer a{color:#4a7a6a;text-decoration:none}
   .mobile-menu{top:84px}
   .hero h1{font-size:26px}
   .psx-price{font-size:30px}
+  .wrap{padding:0 14px}
+  .card{padding:16px}
+  .hero{padding:24px 0 16px}
+  .disclaimer{padding:9px 14px;font-size:10.5px}
+  .grid{gap:12px;padding:0 0 32px}
 }
 
 /* STOCKS TABLE */
@@ -268,7 +280,7 @@ footer a{color:#4a7a6a;text-decoration:none}
 .st-star.saved svg{stroke:var(--green);fill:var(--green)}
 
 /* DISCLAIMER */
-.disclaimer{background:rgba(30,53,35,.4);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:11px;color:var(--muted);margin-bottom:28px;text-align:center}
+.disclaimer{background:rgba(30,53,35,.35);border:1px solid var(--border);border-radius:10px;padding:10px 18px;font-size:11px;color:var(--muted);margin-bottom:22px;text-align:center;line-height:1.5}
 
 /* CONVERTER */
 .converter-box{margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
@@ -405,7 +417,7 @@ footer a{color:#4a7a6a;text-decoration:none}
       </div>
       <!-- Search box -->
       <div style="margin-bottom:8px">
-        <input id="stocks-search" type="text" placeholder="🔍  Search symbol or company…" oninput="stocksSearch(this.value)" autocomplete="new-password" style="width:100%;background:#0d1a10;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;padding:8px 12px;outline:none;transition:.15s" onfocus="this.style.borderColor='var(--green)'" onblur="this.style.borderColor='var(--border)'">
+        <input id="stocks-search" type="text" placeholder="🔍  Search by ticker (OGDC) or company name…" oninput="stocksSearch(this.value)" autocomplete="new-password" style="width:100%;background:#0d1a10;border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:13px;padding:9px 14px;outline:none;transition:.15s" onfocus="this.style.borderColor='var(--green)'" onblur="this.style.borderColor='var(--border)'">
       </div>
       <!-- Sector + Sharia + Favourites filter bar -->
       <div id="stocks-filters" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center">
@@ -1228,13 +1240,17 @@ function renderStocksCard(stocks, isFallback){
     return;
   }
   if(!active) active = [];
-  var fallbackNote = isFallback ? '<div style="font-size:10px;color:var(--muted);margin-bottom:8px;text-align:right">⚠️ Showing last closing prices · Live updates during trading hours Mon–Fri 09:30–15:30 PKT</div>' : '';
+  var fallbackNote = isFallback ? '<div style="font-size:10px;color:var(--muted);margin-bottom:10px;padding:6px 10px;background:rgba(30,53,35,.3);border-radius:6px;border-left:2px solid rgba(74,222,128,.25)">⚠️ Showing last known closing prices &nbsp;·&nbsp; Live prices update Mon–Fri 09:30–15:30 PKT during market hours</div>' : '';
   var now = new Date().toLocaleString('en-PK',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit'});
   var el = document.getElementById('stocks-time');
   if(el) el.textContent = 'Updated: '+now+' PKT';
   var noResult = active.length === 0
-    ? '<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px">'
-      + (_currentFilter==='fav' ? '⭐ No favourites yet — click ☆ next to any stock to save it' : 'No stocks found for this filter')
+    ? '<div style="padding:32px 20px;text-align:center">'
+      + (_currentFilter==='fav'
+        ? '<div style="font-size:22px;margin-bottom:8px">⭐</div><div style="font-size:13px;font-weight:600;color:var(--dim);margin-bottom:4px">No favourites yet</div><div style="font-size:12px;color:var(--muted)">Click the ☆ star next to any company to save it here</div>'
+        : _searchQuery
+          ? '<div style="font-size:22px;margin-bottom:8px">🔍</div><div style="font-size:13px;font-weight:600;color:var(--dim);margin-bottom:4px">No results for "'+_searchQuery.replace(/</g,'&lt;')+'"</div><div style="font-size:12px;color:var(--muted)">Try searching by ticker symbol (e.g. OGDC) or company name</div>'
+          : '<div style="font-size:22px;margin-bottom:8px">🔎</div><div style="font-size:13px;font-weight:600;color:var(--dim);margin-bottom:4px">No stocks match this filter</div><div style="font-size:12px;color:var(--muted)">Try a different sector or clear the filter</div>')
       + '</div>' : '';
   if(noResult){ document.getElementById('stocks-body').innerHTML = fallbackNote + noResult; return; }
 
@@ -1571,7 +1587,15 @@ function parsePSXHtml(html){
         });
     })
     .catch(function(){
-      document.getElementById('psx-body').innerHTML='<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">📉 KSE-100 data temporarily unavailable<br><small style="font-size:11px">Live data appears during trading hours (Mon–Fri 09:30–15:30 PKT)</small></div>';
+      document.getElementById('psx-body').innerHTML='<div style="padding:28px 20px;text-align:center">'
+        +'<div style="font-size:28px;margin-bottom:10px">📉</div>'
+        +'<div style="font-size:14px;font-weight:600;color:var(--dim);margin-bottom:6px">KSE-100 data unavailable</div>'
+        +'<div style="font-size:12px;color:var(--muted);line-height:1.6">'
+          +'PSX data is fetched during trading hours.<br>'
+          +'<strong style="color:#a3c4a8">Trading hours:</strong> Mon–Fri · 09:30–15:30 PKT<br>'
+          +'<span style="font-size:11px;opacity:.7">Data is 15-min delayed. Refresh the page during market hours.</span>'
+        +'</div>'
+      +'</div>';
     });
 })();
 

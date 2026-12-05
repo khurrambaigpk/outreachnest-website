@@ -2493,23 +2493,88 @@ export default {
             const petrol   = petrolM  ? parseFloat(petrolM[1])  : null;
             const diesel   = dieselM  ? parseFloat(dieselM[1])  : null;
             const kerosene = keroM    ? parseFloat(keroM[1])    : null;
-            let effectiveDate = new Date().toISOString().slice(0,10);
+            let effectiveDate = null; // never fabricate today's date for a scraped price
             if (dateM) {
               const parsed = new Date(dateM[1].trim());
               if (!isNaN(parsed.getTime())) effectiveDate = parsed.toISOString().slice(0,10);
             }
-            if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200) {
-              fuelResult = { petrol, diesel, kerosene: kerosene || 177.59, effective: effectiveDate, source: 'psopk.com' };
+            if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200 && effectiveDate) {
+              fuelResult = { petrol, diesel, kerosene: kerosene || null, effective: effectiveDate, source: 'psopk.com' };
             }
           } catch(e2) {}
         }
 
-        // Fallback: last known OGRA rates — update manually after each announcement
-        // Current as of: 3 Dec 2026 — Petrol Rs312, HSD Rs340, LDO Rs207.27, Kerosene Rs257.67, LPG Rs294.08
+        // ── KV Fallback helper: validate a fuel record has all required fields ──
+        function isValidFuelRecord(r) {
+          if (!r || typeof r !== 'object') return false;
+          const p = parseFloat(r.petrol), d = parseFloat(r.diesel);
+          const k = parseFloat(r.kerosene), l = parseFloat(r.lpg);
+          if (!(p > 100 && p < 1000)) return false;
+          if (!(d > 100 && d < 1000)) return false;
+          if (!(k > 50  && k < 1000)) return false;
+          if (!(l > 50  && l < 1000)) return false;
+          if (!r.effective || typeof r.effective !== 'string') return false;
+          if (isNaN(new Date(r.effective).getTime())) return false;
+          return true;
+        }
+
+        // ── Fallback 1: fuel_rates KV (latest manually-saved rate via Admin Panel) ──
         if (!fuelResult) {
-          fuelResult = { petrol: 312, diesel: 340, ldo: 207.27, kerosene: 257.67, lpg: 294.08,
-                         effective: '2026-12-03', source: 'ogra-cached' };
-        };
+          try {
+            const kvRaw = await env.LICENSE_KV.get('fuel_rates');
+            if (kvRaw) {
+              const kv = JSON.parse(kvRaw);
+              if (isValidFuelRecord(kv)) {
+                fuelResult = {
+                  petrol: parseFloat(kv.petrol), diesel: parseFloat(kv.diesel),
+                  ldo: kv.ldo ? parseFloat(kv.ldo) : null,
+                  kerosene: parseFloat(kv.kerosene), lpg: parseFloat(kv.lpg),
+                  effective: kv.effective,
+                  savedAt: kv.savedAt || null,
+                  source: 'fuel_rates-kv'
+                };
+              }
+            }
+          } catch(e3) {}
+        }
+
+        // ── Fallback 2: fuel_history KV — find actual latest by effective date ──
+        if (!fuelResult) {
+          try {
+            const histRaw = await env.LICENSE_KV.get('fuel_history');
+            if (histRaw) {
+              const hist = JSON.parse(histRaw);
+              if (Array.isArray(hist) && hist.length > 0) {
+                // Sort by effective date descending — do not assume index 0 is latest
+                const valid = hist
+                  .filter(h => isValidFuelRecord(h))
+                  .sort((a, b) => new Date(b.effective).getTime() - new Date(a.effective).getTime());
+                if (valid.length > 0) {
+                  const h = valid[0];
+                  fuelResult = {
+                    petrol: parseFloat(h.petrol), diesel: parseFloat(h.diesel),
+                    ldo: h.ldo ? parseFloat(h.ldo) : null,
+                    kerosene: parseFloat(h.kerosene), lpg: parseFloat(h.lpg),
+                    effective: h.effective,
+                    savedAt: h.savedAt || null,
+                    source: 'fuel_history-kv'
+                  };
+                }
+              }
+            }
+          } catch(e4) {}
+        }
+
+        // ── All sources unavailable — return explicit error, never fabricate prices ──
+        if (!fuelResult) {
+          return new Response(JSON.stringify({
+            error: 'unavailable',
+            msg: 'Fuel prices temporarily unavailable. All live sources and KV cache are empty or invalid.'
+          }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }
+          });
+        }
 
         return new Response(JSON.stringify(fuelResult), {
           status: 200,

@@ -565,17 +565,21 @@ function buildTicker(){
 
   // ── Row 2: Fuel ──
   var fuel = [];
-  if(f.petrol)   fuel.push('🟡 Petrol <span class="tval neu">'+fmt(f.petrol,0)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
-  if(f.diesel)   fuel.push('🔴 HSD <span class="tval neu">'+fmt(f.diesel,0)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
-  if(f.ldo)      fuel.push('🟤 LDO <span class="tval neu">'+fmt(f.ldo,2)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
-  if(f.kerosene) fuel.push('🔵 Kerosene <span class="tval neu">'+fmt(f.kerosene,2)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
-  if(f.lpg)      fuel.push('🟠 LPG <span class="tval neu">'+fmt(f.lpg,0)+'</span><span style="font-size:10px;opacity:.65"> (Rs./kg)</span>');
-  var h0=FUEL_HISTORY[0], h1=FUEL_HISTORY[1];
-  if(h0&&h1){
-    var pd=h0.petrol-h1.petrol, dd=h0.diesel-h1.diesel;
-    fuel.push('📅 '+h0.date
-      +' — Petrol <span class="tval '+(pd<=0?'up':'dn')+'">'+(pd<=0?'▼':'▲')+Math.abs(pd).toFixed(0)+'</span>'
-      +' · Diesel <span class="tval '+(dd<=0?'up':'dn')+'">'+(dd<=0?'▼':'▲')+Math.abs(dd).toFixed(0)+'</span>');
+  if(f && f.petrol)   fuel.push('🟡 Petrol <span class="tval neu">'+fmt(f.petrol,0)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
+  if(f && f.diesel)   fuel.push('🔴 HSD <span class="tval neu">'+fmt(f.diesel,0)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
+  if(f && f.ldo)      fuel.push('🟤 LDO <span class="tval neu">'+fmt(f.ldo,2)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
+  if(f && f.kerosene) fuel.push('🔵 Kerosene <span class="tval neu">'+fmt(f.kerosene,2)+'</span><span style="font-size:10px;opacity:.65"> (Rs./Ltr)</span>');
+  if(f && f.lpg)      fuel.push('🟠 LPG <span class="tval neu">'+fmt(f.lpg,0)+'</span><span style="font-size:10px;opacity:.65"> (Rs./kg)</span>');
+  if(!f || (!f.petrol && !f.diesel)) fuel.push('⛽ Fuel prices unavailable');
+  // History change badge: only show if live data is present and history has ≥2 entries
+  if(f && f.petrol && FUEL_HISTORY.length >= 2){
+    var h0=FUEL_HISTORY[0], h1=FUEL_HISTORY[1];
+    if(h0&&h1&&h0.petrol&&h1.petrol){
+      var pd=h0.petrol-h1.petrol, dd=h0.diesel-h1.diesel;
+      fuel.push('📅 '+h0.date
+        +' — Petrol <span class="tval '+(pd<=0?'up':'dn')+'">'+(pd<=0?'▼':'▲')+Math.abs(pd).toFixed(0)+'</span>'
+        +' · Diesel <span class="tval '+(dd<=0?'up':'dn')+'">'+(dd<=0?'▼':'▲')+Math.abs(dd).toFixed(0)+'</span>');
+    }
   }
   fillTrack('ticker-fuel', fuel);
 
@@ -709,14 +713,26 @@ function calcConv(){
 }
 
 // ── Fuel ─────────────────────────────────────────────────────────────
-// OGRA announces prices twice/month — update fallback manually each announcement
-// FUEL_HISTORY[0] is always the latest — FUEL_FALLBACK auto-derived from it
-// To update prices: ONLY edit FUEL_HISTORY array below, nothing else needed here
-var FUEL_FALLBACK = null; // set after FUEL_HISTORY defined
+// Current prices are always fetched from /api/fuel (live scraper → KV fallback → 503).
+// FUEL_HISTORY below is historical reference data only — never used as current price.
+function renderFuelUnavailable(){
+  document.getElementById('fuel-body').innerHTML=
+    '<div style="padding:28px 20px;text-align:center">'
+    +'<div style="font-size:28px;margin-bottom:10px">⛽</div>'
+    +'<div style="font-size:14px;font-weight:600;color:var(--dim);margin-bottom:6px">Fuel prices temporarily unavailable</div>'
+    +'<div style="font-size:12px;color:var(--muted);line-height:1.6">Could not retrieve current OGRA rates.<br>'
+    +'<span style="font-size:11px;opacity:.7">Please refresh the page or check back shortly.</span></div>'
+    +'</div>';
+}
 fetch('/api/fuel', {headers:{'Referer':window.location.href}})
-  .then(function(r){return r.json();})
+  .then(function(r){
+    // Accept only 200; treat 503 or any non-ok as unavailable
+    if(!r.ok) throw new Error('http_'+r.status);
+    return r.json();
+  })
   .then(function(d){
-    if(d.error||!d.petrol) throw new Error('no data');
+    // Reject if API returned an error field or missing required prices
+    if(d.error || !d.petrol || !d.diesel) throw new Error(d.error||'no data');
     renderFuel(d);
     renderFuelHistory();
     _tickerData.fuel={petrol:d.petrol,diesel:d.diesel,kerosene:d.kerosene,lpg:d.lpg,ldo:d.ldo};
@@ -724,11 +740,11 @@ fetch('/api/fuel', {headers:{'Referer':window.location.href}})
     fetchLpgLive(); // overlay live LPG rate on top of sheet data
   })
   .catch(function(){
-    renderFuel(FUEL_FALLBACK);
+    // Show unavailable — never render hardcoded or stale prices as current
+    renderFuelUnavailable();
     renderFuelHistory();
-    _tickerData.fuel={petrol:FUEL_FALLBACK.petrol,diesel:FUEL_FALLBACK.diesel,kerosene:FUEL_FALLBACK.kerosene,lpg:FUEL_FALLBACK.lpg,ldo:FUEL_FALLBACK.ldo};
+    _tickerData.fuel=null; // signal ticker: no current fuel data
     buildTicker();
-    fetchLpgLive(); // still try live LPG even on fuel fallback
   });
 
 function renderFuel(d){
@@ -836,14 +852,6 @@ var FUEL_HISTORY = [
   { date:'03 Nov 2026', petrol:374.51, diesel:395.20, kerosene:323.67, lpg:294.08, ldo:267.46 },
   { date:'31 Oct 2026', petrol:377.91, diesel:402.96, kerosene:323.67, lpg:279.34, ldo:267.46 },
 ];
-
-// Auto-derive FUEL_FALLBACK from latest history entry — never edit FUEL_FALLBACK manually
-(function(){
-  var h = FUEL_HISTORY[0];
-  var d = new Date(h.date);
-  var yyyy = d.getFullYear(), mm = ('0'+(d.getMonth()+1)).slice(-2), dd = ('0'+d.getDate()).slice(-2);
-  FUEL_FALLBACK = { petrol: h.petrol, diesel: h.diesel, kerosene: h.kerosene || 257.67, lpg: h.lpg || 294.08, ldo: h.ldo || 207.27, effective: yyyy+'-'+mm+'-'+dd };
-})();
 
 // Load latest data from /api/fuel-history (KV-backed, always current)
 // Falls back to hardcoded FUEL_HISTORY if API unavailable
@@ -1817,13 +1825,13 @@ function openFuelAdmin(){
   var now = new Date(new Date().toLocaleString('en-US', {timeZone:'Asia/Karachi'}));
   var yyyy=now.getFullYear(), mm=('0'+(now.getMonth()+1)).slice(-2), dd=('0'+now.getDate()).slice(-2);
   document.getElementById('fadm-date').value = yyyy+'-'+mm+'-'+dd;
-  // Pre-fill with latest prices
-  var h = FUEL_HISTORY[0];
-  document.getElementById('fadm-petrol').value = h.petrol;
-  document.getElementById('fadm-diesel').value = h.diesel;
-  document.getElementById('fadm-ldo').value = h.ldo || '';
-  document.getElementById('fadm-kerosene').value = h.kerosene || '';
-  document.getElementById('fadm-lpg').value = h.lpg || '';
+  // Pre-fill with most recent history entry (for convenience — not treated as current price)
+  var h = FUEL_HISTORY && FUEL_HISTORY.length > 0 ? FUEL_HISTORY[0] : null;
+  document.getElementById('fadm-petrol').value = h ? h.petrol : '';
+  document.getElementById('fadm-diesel').value = h ? h.diesel : '';
+  document.getElementById('fadm-ldo').value = h && h.ldo ? h.ldo : '';
+  document.getElementById('fadm-kerosene').value = h && h.kerosene ? h.kerosene : '';
+  document.getElementById('fadm-lpg').value = h && h.lpg ? h.lpg : '';
   fadmSwitchTab('add');
   var ov=document.getElementById('fuel-admin-overlay');
   ov.style.display='flex';
@@ -1978,14 +1986,10 @@ async function fadmDeleteEntry(idx){
     }
     // Update local arrays
     FUEL_HISTORY.splice(idx, 1);
-    if(FUEL_HISTORY.length){
-      var h=FUEL_HISTORY[0];
-      var d=new Date(h.effective||h.date);
-      var yyyy=d.getFullYear(),mm=('0'+(d.getMonth()+1)).slice(-2),dd2=('0'+d.getDate()).slice(-2);
-      FUEL_FALLBACK={ petrol:h.petrol, diesel:h.diesel, ldo:h.ldo||null, kerosene:h.kerosene||null, lpg:h.lpg||null, effective:yyyy+'-'+mm+'-'+dd2 };
-      renderFuel(FUEL_FALLBACK);
-      renderFuelHistory();
-    }
+    // After deleting a history entry, current price must come from /api/fuel only.
+    // Never show a history entry as current price — show unavailable instead.
+    renderFuelUnavailable();
+    renderFuelHistory();
     fadmBuildDelList();
     statusEl.innerHTML='<span style="color:#4ade80">✅ '+entry.date+' — Sheet aur KV dono se delete ho gaya!</span>';
   } catch(err) {

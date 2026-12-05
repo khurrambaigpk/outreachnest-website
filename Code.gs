@@ -1178,3 +1178,23 @@ function addFullFuelHistory() {
   SpreadsheetApp.flush();
   Logger.log('✅ Sheet sorted. Total rows: ' + allData.length);
 }
+
+// ════════════════════════════════════════════════════════════════════
+// COPY FORMATTING — rows 2-25 → rows 26-105
+// Run once from Apps Script editor
+// ════════════════════════════════════════════════════════════════════
+function copySheetFormatting() {
+  var ss    = SpreadsheetApp.openById(SHEET_ID);
+  var sheet = ss.getSheetByName(TAB_NAME);
+  var lastCol = 6; // A-F
+
+  // Copy format from rows 2-25 (source) to rows 26-105 (destination)
+  // We do it in one block: copy source range, paste format only to destination
+  var sourceRange = sheet.getRange(2, 1, 24, lastCol);       // rows 2-25
+  var destRange   = sheet.getRange(26, 1, 80, lastCol);      // rows 26-105
+
+  sourceRange.copyTo(destRange, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+
+  SpreadsheetApp.flush();
+  Logger.log('✅ Formatting copied: rows 2-25 → rows 26-105');
+}

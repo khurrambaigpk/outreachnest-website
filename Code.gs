@@ -1180,21 +1180,91 @@ function addFullFuelHistory() {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// COPY FORMATTING — rows 2-25 → rows 26-105
+// FIX SHEET — fix date format + apply correct formatting rows 2-105
 // Run once from Apps Script editor
 // ════════════════════════════════════════════════════════════════════
-function copySheetFormatting() {
+function fixSheetFormattingAndDates() {
   var ss    = SpreadsheetApp.openById(SHEET_ID);
   var sheet = ss.getSheetByName(TAB_NAME);
-  var lastCol = 6; // A-F
+  var lastRow = 105;
 
-  // Copy format from rows 2-25 (source) to rows 26-105 (destination)
-  // We do it in one block: copy source range, paste format only to destination
-  var sourceRange = sheet.getRange(2, 1, 24, lastCol);       // rows 2-25
-  var destRange   = sheet.getRange(26, 1, 80, lastCol);      // rows 26-105
+  // ── 1. Fix date column (A) — convert any numeric serial to text "D MMM YYYY" ──
+  var dateRange = sheet.getRange(2, 1, lastRow - 1, 1);
+  var dateVals  = dateRange.getValues();
+  for (var i = 0; i < dateVals.length; i++) {
+    var v = dateVals[i][0];
+    if (typeof v === 'number') {
+      // Convert Excel serial number to JS Date
+      var jsDate = new Date((v - 25569) * 86400 * 1000);
+      var d = jsDate.getUTCDate();
+      var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][jsDate.getUTCMonth()];
+      var y = jsDate.getUTCFullYear();
+      dateVals[i][0] = d + ' ' + m + ' ' + y;
+    }
+  }
+  dateRange.setValues(dateVals);
 
-  sourceRange.copyTo(destRange, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+  // ── 2. Date column format: plain text, left-aligned, white bold ──
+  dateRange.setNumberFormat('@STRING@');
+  dateRange.setFontWeight('bold');
+  dateRange.setFontColor('#FFFFFF');
+  dateRange.setHorizontalAlignment('left');
+
+  // ── 3. Set header row (row 1) formatting ──
+  var headerRange = sheet.getRange(1, 1, 1, 6);
+  headerRange.setBackground('#1a1a2e');
+  headerRange.setFontColor('#FFD700');
+  headerRange.setFontWeight('bold');
+  headerRange.setHorizontalAlignment('center');
+
+  // ── 4. Apply row-by-row formatting for data rows ──
+  var allData = sheet.getRange(2, 1, lastRow - 1, 6).getValues();
+
+  for (var row = 0; row < allData.length; row++) {
+    var sheetRow = row + 2; // actual sheet row number
+    var isCurrentRow = (sheetRow === 2); // first data row = current
+
+    // Date cell (col A)
+    var dateCell = sheet.getRange(sheetRow, 1);
+    dateCell.setBackground(isCurrentRow ? '#00FF00' : '#1a1a2e');
+    dateCell.setFontColor(isCurrentRow ? '#000000' : '#FFFFFF');
+    dateCell.setFontWeight('bold');
+
+    // Value cells (cols B-F)
+    for (var col = 2; col <= 6; col++) {
+      var cell    = sheet.getRange(sheetRow, col);
+      var curVal  = allData[row][col - 1];
+      var prevVal = row + 1 < allData.length ? allData[row + 1][col - 1] : null;
+
+      var bg = '#1a1a2e'; // default dark
+      var fc = '#FFFFFF';
+
+      if (isCurrentRow) {
+        bg = '#00FF00'; fc = '#000000'; // current row all green
+      } else if (curVal !== '' && curVal !== null && prevVal !== null && prevVal !== '') {
+        if (curVal > prevVal) {
+          bg = '#FF4444'; fc = '#FFFFFF'; // rate up → red
+        } else if (curVal < prevVal) {
+          bg = '#00CC44'; fc = '#000000'; // rate down → green
+        } else {
+          bg = '#1a1a2e'; fc = '#FFFFFF'; // no change → dark
+        }
+      }
+
+      cell.setBackground(bg);
+      cell.setFontColor(fc);
+      cell.setFontWeight('bold');
+      cell.setHorizontalAlignment('center');
+      cell.setNumberFormat('0.##');
+    }
+
+    // Border for each row
+    sheet.getRange(sheetRow, 1, 1, 6).setBorder(
+      true, true, true, true, false, false,
+      '#333366', SpreadsheetApp.BorderStyle.SOLID
+    );
+  }
 
   SpreadsheetApp.flush();
-  Logger.log('✅ Formatting copied: rows 2-25 → rows 26-105');
+  Logger.log('✅ Dates fixed and formatting applied: rows 2-105');
 }

@@ -2433,76 +2433,135 @@ export default {
           return null;
         }
 
-        // Try 1: autoones.com — free forever API, no auth, OGRA official rates, 5-min cache
-        if (fuelResult) { /* skip — KV hit */ } else
-        try {
-          const aResp = await fetch('https://api2.autoones.com/api/fuel-prices', {
-            headers: { 'Accept': 'application/json', 'User-Agent': 'OutreachNest-Market/1.0' },
-            signal: AbortSignal.timeout(8000)
-          });
-          if (aResp.ok) {
-            const aData = await aResp.json();
-            // Response: { prices: [{fuel, price_pkr, change_pkr, effective_date}, ...] }
-            const prices = aData.prices || [];
-            const petrolRow  = prices.find(r => /petrol/i.test(r.fuel || r.slug || ''));
-            const dieselRow  = prices.find(r => /diesel/i.test(r.fuel || r.slug || ''));
-            const petrol  = petrolRow  ? parseFloat(petrolRow.price_pkr)  : null;
-            const diesel  = dieselRow  ? parseFloat(dieselRow.price_pkr)  : null;
-            const effective = (petrolRow && petrolRow.effective_date) ? petrolRow.effective_date.slice(0,10) : new Date().toISOString().slice(0,10);
-            // Only accept if petrol <= 318 (today's OGRA rate) — reject stale 319 data
-            const CURRENT_PETROL = 318;
-            if (petrol && petrol > 200 && petrol <= CURRENT_PETROL && diesel && diesel > 200) {
-              fuelResult = { petrol, diesel, kerosene: kerosene || 177.59, effective, source: 'autoones.com' };
+        // ── Live source A: oilprices.pk JSON API — OGRA-notified rates for Petrol/Diesel/SKO/LPG
+        //    Free, no auth, CC BY 4.0 — attribution: https://oilprices.pk
+        //    Does NOT include LDO (OGRA does not notify LDO at the same cycle).
+        if (!fuelResult) {
+          try {
+            const opResp = await fetch('https://oilprices.pk/api/latest', {
+              headers: {
+                'Accept': 'application/json',
+                'User-Agent': 'OutreachNest-Market/1.0 (getoutreachnest.com)',
+                'Origin': 'https://getoutreachnest.com',
+              },
+              signal: AbortSignal.timeout(8000)
+            });
+            if (opResp.ok) {
+              const opData = await opResp.json();
+              // Schema: { effective_date: "YYYY-MM-DD", products: [{name, price, unit}, ...] }
+              const products = opData.products || opData.data || [];
+              const findProd = (re) => products.find(p => re.test(p.name || p.product || ''));
+              const petrolRow  = findProd(/motor\s*spirit|petrol/i);
+              const dieselRow  = findProd(/high\s*speed\s*diesel|HSD/i);
+              const keroRow    = findProd(/kerosene|SKO/i);
+              const lpgRow     = findProd(/liquefied\s*petroleum|LPG/i);
+              const petrol     = petrolRow  ? parseFloat(petrolRow.price)  : null;
+              const diesel     = dieselRow  ? parseFloat(dieselRow.price)  : null;
+              const kerosene   = keroRow    ? parseFloat(keroRow.price)    : null;
+              // LPG: preserve PKR/kg unit — do NOT mix with per-litre rates
+              const lpg        = lpgRow     ? parseFloat(lpgRow.price)     : null;
+              const effective  = opData.effective_date
+                                 ? String(opData.effective_date).slice(0,10)
+                                 : (petrolRow && petrolRow.effective_date ? String(petrolRow.effective_date).slice(0,10) : null);
+              if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200 && effective) {
+                fuelResult = {
+                  petrol, diesel,
+                  kerosene: kerosene || null,
+                  lpg: lpg || null,          // unit: PKR/kg per OGRA notification
+                  lpgUnit: 'PKR/kg',         // Gap 7: explicit unit in every record
+                  ldo: null,                 // LDO not in OGRA notifications — fetched separately from PSO
+                  effective,
+                  fetchedAt: Date.now(),
+                  source: 'oilprices.pk',
+                  attribution: 'https://oilprices.pk',  // CC BY 4.0 requirement
+                };
+              }
             }
-          }
-        } catch(e0) {}
+          } catch(e0) {}
+        }
 
-        // Try 2: OGRA.org.pk — official source
-        if (fuelResult) { /* skip */ } else
+        // ── Live source B: psopk.com — PSO supply-point prices.
+        //    Used specifically for LDO (not in OGRA notifications).
+        //    Pricing basis: "exclusive of applicable freight charges" (PSO's own note).
+        //    If fuelResult already set from oilprices.pk, only extract LDO from PSO.
+        //    If oilprices.pk failed, also extract petrol/diesel/SKO from PSO as fallback.
         try {
-          const oResp = await fetch('https://www.ogra.org.pk/ogra-determined-petroleum-prices', {
+          const pResp = await fetch('https://www.psopk.com/en/fuels/fuel-prices', {
             headers: {
               'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
               'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+              'Referer': 'https://www.google.com/',
             },
             signal: AbortSignal.timeout(10000)
           });
-          const oHtml = await oResp.text();
-          const parsed = parseFuelHtml(oHtml);
-          if (parsed) fuelResult = { ...parsed, kerosene: parsed.kerosene || 177.59, source: 'ogra.org.pk' };
-        } catch(e1) {}
-
-        // Try 3: PSO (Pakistan State Oil)
-        if (!fuelResult) {
-          try {
-            const pResp = await fetch('https://psopk.com/en/fuels/fuel-prices', {
-              headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                'Referer': 'https://www.google.com/',
-              },
-              signal: AbortSignal.timeout(10000)
-            });
+          if (pResp.ok) {
             const pHtml = await pResp.text();
-            const petrolM  = pHtml.match(/PREMIER[^<]{0,50}Rs\.(\d{3}(?:\.\d{1,2})?)\s*\/\s*Ltr/i)
-                          || pHtml.match(/Rs\.(\d{3}(?:\.\d{1,2})?)\s*\/Ltr[\s\S]{0,200}petrol/i);
-            const dieselM  = pHtml.match(/(?:HI-CETANE|DIESEL)[^<]{0,80}Rs\.(\d{3}(?:\.\d{1,2})?)\s*\/\s*Ltr/i);
-            const keroM    = pHtml.match(/SKO[^<]{0,50}Rs\.(\d{3}(?:\.\d{1,2})?)\s*\/\s*Ltr/i);
-            const dateM    = pHtml.match(/Effective\s+From[^<]{0,30}(\w+\s+\d{1,2},?\s+\d{4})/i)
-                          || pHtml.match(/Last\s+Updated[^<]{0,30}(\d{1,2}\s+\w+\s+\d{4})/i);
-            const petrol   = petrolM  ? parseFloat(petrolM[1])  : null;
-            const diesel   = dieselM  ? parseFloat(dieselM[1])  : null;
-            const kerosene = keroM    ? parseFloat(keroM[1])    : null;
-            let effectiveDate = null; // never fabricate today's date for a scraped price
+            // PSO puts product name and price in adjacent <td> cells: <td>PRODUCT</td><td>Rs.NNN/Ltr</td>
+            // [^<]* stays in one cell; </td>\s*<td[^>]*> bridges to the price cell without crossing rows.
+            const petrolM  = pHtml.match(/PREMIER[^<]*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+            const dieselM  = pHtml.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+            const keroM    = pHtml.match(/<td[^>]*>\s*SKO\s*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+            // LDO: PSO supply-point (exclusive of freight); not equivalent to OGRA consumer retail
+            const ldoM     = pHtml.match(/<td[^>]*>\s*LDO\s*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+            // Date formats: "Effective From: December 05, 2026" / "Effective From:2022-08-16"
+            const dateM    = pHtml.match(/Effective\s+From\s*:?\s*([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i)
+                          || pHtml.match(/Effective\s+From\s*:?\s*(\d{4}-\d{2}-\d{2})/i)
+                          || pHtml.match(/Last\s+Updated\s+on\s*:\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i);
+            // LDO: range 150–400 PKR; null if absent, out of range, or scrape failed
+            const ldoPso   = ldoM && parseFloat(ldoM[1]) > 150 && parseFloat(ldoM[1]) < 400
+                             ? parseFloat(ldoM[1]) : null;
+            let psoEffective = null;
             if (dateM) {
-              const parsed = new Date(dateM[1].trim());
-              if (!isNaN(parsed.getTime())) effectiveDate = parsed.toISOString().slice(0,10);
+              const raw = dateM[1].trim();
+              // Parse without timezone interpretation to avoid UTC off-by-one
+              const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+              if (isoMatch) {
+                psoEffective = raw;
+              } else {
+                const months = ['january','february','march','april','may','june',
+                                'july','august','september','october','november','december'];
+                const pA = raw.match(/([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/);
+                const pB = raw.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+                if (pA) {
+                  const mi = months.indexOf(pA[1].toLowerCase());
+                  if (mi !== -1) psoEffective = pA[3]+'-'+String(mi+1).padStart(2,'0')+'-'+String(pA[2]).padStart(2,'0');
+                } else if (pB) {
+                  const mi = months.indexOf(pB[2].toLowerCase());
+                  if (mi !== -1) psoEffective = pB[3]+'-'+String(mi+1).padStart(2,'0')+'-'+String(pB[1]).padStart(2,'0');
+                }
+              }
             }
-            if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200 && effectiveDate) {
-              fuelResult = { petrol, diesel, kerosene: kerosene || null, effective: effectiveDate, source: 'psopk.com' };
+
+            if (fuelResult) {
+              // oilprices.pk already gave us petrol/diesel/SKO/LPG — only take LDO from PSO
+              if (ldoPso && psoEffective) {
+                fuelResult.ldo = ldoPso;
+                fuelResult.ldoSource = 'psopk.com';
+                fuelResult.ldoPricingBasis = 'supply-point (excl. freight)';
+                fuelResult.ldoEffectivePso = psoEffective;
+              }
+            } else {
+              // oilprices.pk failed — try to build full result from PSO (all five products)
+              const petrolPso  = petrolM ? parseFloat(petrolM[1]) : null;
+              const dieselPso  = dieselM ? parseFloat(dieselM[1]) : null;
+              const kerosePso  = keroM   ? parseFloat(keroM[1])   : null;
+              if (petrolPso && petrolPso > 200 && petrolPso < 500 && dieselPso && dieselPso > 200 && psoEffective) {
+                fuelResult = {
+                  petrol: petrolPso, diesel: dieselPso,
+                  kerosene: kerosePso || null,
+                  lpg: null,                // PSO page does not list LPG in PKR/kg reliably
+                  lpgUnit: 'PKR/kg',        // Gap 7: explicit unit even when lpg is null
+                  ldo: ldoPso,
+                  ldoSource: ldoPso ? 'psopk.com' : null,
+                  ldoPricingBasis: ldoPso ? 'supply-point (excl. freight)' : null,
+                  effective: psoEffective,
+                  fetchedAt: Date.now(),
+                  source: 'psopk.com',
+                };
+              }
             }
-          } catch(e2) {}
-        }
+          }
+        } catch(e1) {}
 
         // ── KV Fallback helper: validate a fuel record has all required fields ──
         function isValidFuelRecord(r) {
@@ -2529,6 +2588,7 @@ export default {
                   petrol: parseFloat(kv.petrol), diesel: parseFloat(kv.diesel),
                   ldo: kv.ldo ? parseFloat(kv.ldo) : null,
                   kerosene: parseFloat(kv.kerosene), lpg: parseFloat(kv.lpg),
+                  lpgUnit: kv.lpgUnit || 'PKR/kg',  // Gap 7: preserve from KV or add default
                   effective: kv.effective,
                   savedAt: kv.savedAt || null,
                   source: 'fuel_rates-kv'
@@ -2555,6 +2615,7 @@ export default {
                     petrol: parseFloat(h.petrol), diesel: parseFloat(h.diesel),
                     ldo: h.ldo ? parseFloat(h.ldo) : null,
                     kerosene: parseFloat(h.kerosene), lpg: parseFloat(h.lpg),
+                    lpgUnit: h.lpgUnit || 'PKR/kg',  // Gap 7: preserve from KV or add default
                     effective: h.effective,
                     savedAt: h.savedAt || null,
                     source: 'fuel_history-kv'
@@ -2575,6 +2636,27 @@ export default {
             headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }
           });
         }
+
+        // ── Stale LDO: if live scraper returned petrol/diesel but missed LDO,
+        //    recover last known LDO from KV and flag it as stale.
+        //    Never invent a price or date — only carry forward a previously validated value.
+        if (!fuelResult.ldo) {
+          try {
+            const kvRaw = await env.LICENSE_KV.get('fuel_rates');
+            if (kvRaw) {
+              const kv = JSON.parse(kvRaw);
+              const kvLdo = kv.ldo ? parseFloat(kv.ldo) : null;
+              if (kvLdo && kvLdo > 150 && kvLdo < 400) {
+                fuelResult.ldo = kvLdo;
+                fuelResult.ldoStale = true;      // tells frontend this LDO is from a previous record
+                fuelResult.ldoEffective = kv.effective || null; // when that LDO was last set
+              }
+            }
+          } catch(e5) {}
+        }
+
+        // Gap 7: ensure lpgUnit is present in every API response
+        if (!fuelResult.lpgUnit) fuelResult.lpgUnit = 'PKR/kg';
 
         return new Response(JSON.stringify(fuelResult), {
           status: 200,
@@ -3250,7 +3332,7 @@ export default {
     });
   },
 
-  // ── Cron: runs every 6 hours — scrapes PSO for live fuel prices ──────────
+  // ── Cron: runs every hour (0 * * * *) — scrapes live fuel prices ────────
   async scheduled(event, env, ctx) {
     ctx.waitUntil(fetchAndSaveFuelRates(env));
     // Solar prices: scrape weekly (cron.triggers in wrangler.toml already fires this every 6h;
@@ -3261,63 +3343,405 @@ export default {
 
 // ── Fuel scraper — called by cron every 6h ───────────────────────────────────
 async function fetchAndSaveFuelRates(env) {
-  const FALLBACK = { petrol: 318, diesel: 353, kerosene: 329.54, lpg: 279.34, effective: '2026-11-25', source: 'ogra-cached' };
 
-  // Helper: parse PSO HTML
+  // Helper: parse PSO HTML — extracts supply-point prices (exclusive of freight per PSO note)
+  // PSO HTML: product name and price are in adjacent <td> cells — match the </td><td> boundary.
+  // [^<]* stays within one cell; \s*<td[^>]*> bridges to the price cell without crossing other rows.
   function parsePsoHtml(html) {
-    const petrolM  = html.match(/PREMIER[^<]{0,80}Rs\.(\d{3}(?:\.\d{1,2})?)\s*\/\s*Ltr/i)
-                  || html.match(/Rs\.(\d{3}(?:\.\d{1,2})?)\s*\/Ltr[\s\S]{0,300}petrol/i);
-    const dieselM  = html.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]{0,80}Rs\.(\d{3}(?:\.\d{1,2})?)\s*\/\s*Ltr/i);
-    const keroM    = html.match(/SKO[^<]{0,60}Rs\.(\d{3}(?:\.\d{1,2})?)\s*\/\s*Ltr/i);
-    const dateM    = html.match(/Effective\s+From[^<]{0,30}:?\s*(\w+\s+\d{1,2},?\s+\d{4})/i)
-                  || html.match(/Last\s+Updated\s+on[^<]{0,10}:\s*(\d{1,2}\s+\w+\s+\d{4})/i);
+    const petrolM  = html.match(/PREMIER[^<]*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+    const dieselM  = html.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+    const keroM    = html.match(/<td[^>]*>\s*SKO\s*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+    // LDO: PSO supply-point price (exclusive of freight) — not equivalent to OGRA consumer retail
+    const ldoM     = html.match(/<td[^>]*>\s*LDO\s*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+    // Date: "Effective From: December 05, 2026" or "Last Updated on: 5 December 2026"
+    const dateM    = html.match(/Effective\s+From\s*:?\s*([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i)
+                  || html.match(/Last\s+Updated\s+on\s*:\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i);
     const petrol   = petrolM ? parseFloat(petrolM[1]) : null;
     const diesel   = dieselM ? parseFloat(dieselM[1]) : null;
-    const kerosene = keroM   ? parseFloat(keroM[1])   : null;
-    let effective  = new Date().toISOString().slice(0, 10);
+    const kerosene = keroM   ? parseFloat(keroM[1])   : null; // null if not found — no hardcoded fallback
+    // LDO range 150–400; null if absent or out of range — never hardcode a fallback
+    const ldo      = ldoM && parseFloat(ldoM[1]) > 150 && parseFloat(ldoM[1]) < 400
+                     ? parseFloat(ldoM[1]) : null;
+    let effective  = null; // never fabricate today's date
     if (dateM) {
-      const d = new Date(dateM[1].trim());
-      if (!isNaN(d.getTime())) effective = d.toISOString().slice(0, 10);
+      const raw = dateM[1].trim();
+      // Parse without timezone to avoid UTC off-by-one (new Date().toISOString() can land a day earlier)
+      const isoM = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (isoM) {
+        effective = raw; // already ISO
+      } else {
+        const months = ['january','february','march','april','may','june',
+                        'july','august','september','october','november','december'];
+        // "December 05, 2026" or "05 December 2026"
+        const partsA = raw.match(/([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/);
+        const partsB = raw.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+        if (partsA) {
+          const mi = months.indexOf(partsA[1].toLowerCase());
+          if (mi !== -1) effective = partsA[3] + '-' + String(mi+1).padStart(2,'0') + '-' + String(partsA[2]).padStart(2,'0');
+        } else if (partsB) {
+          const mi = months.indexOf(partsB[2].toLowerCase());
+          if (mi !== -1) effective = partsB[3] + '-' + String(mi+1).padStart(2,'0') + '-' + String(partsB[1]).padStart(2,'0');
+        }
+      }
     }
-    if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200) {
-      return { petrol, diesel, kerosene: kerosene || 177.59, effective, source: 'psopk.com' };
+    if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200 && effective) {
+      return { petrol, diesel, ldo, kerosene, effective, source: 'psopk.com' };
     }
     return null;
   }
 
+  // Helper: convert ISO date "YYYY-MM-DD" to "D Mon YYYY" for Sheets (matches manual entry format)
+  function isoToHumanDate(iso) {
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    const mon = MONTHS[parseInt(parts[1], 10) - 1] || '';
+    return parseInt(parts[2], 10) + ' ' + mon + ' ' + parts[0];
+  }
+
+  // ── Sheets-first write + verify (Gap 4) ──────────────────────────────────────
+  // Writes scraped result to Google Sheets, verifies the read-back, then publishes to KV.
+  // Returns: { ok: true } on success, { ok: false, error } on failure.
+  // NEVER publishes to KV if Sheets write or verify fails.
+  // cronSync=true (cron-initiated): written fields are REQUIRED — missing any → verification failure.
+  // cronSync=false (admin/manual): lenient — accept ok:true without written fields (backward compat).
+  async function sheetsWriteAndVerify(result, env, { cronSync = false } = {}) {
+    const appsScriptUrl = env.APPS_SCRIPT_URL;
+    const fuelSecret    = env.FUEL_API_SECRET;
+    if (!appsScriptUrl || !fuelSecret) {
+      return { ok: false, error: 'APPS_SCRIPT_URL or FUEL_API_SECRET not configured' };
+    }
+
+    const humanDate = isoToHumanDate(result.effective);
+
+    // Step 1: Write to Sheets
+    // Build metadata to send — these values are what we expect the Sheet to store and read back.
+    // fetchedAt: Apps Script generates its own ISO timestamp at write time (server-side).
+    //   We do NOT send ours and do NOT compare timestamps — we only verify the field is non-empty.
+    // ldoPricingBasis: LDO-specific pricing note (e.g. 'supply-point (excl. freight)') or '' if LDO unavailable.
+    //   This field describes only the LDO price origin; it does NOT apply to petrol, diesel, kerosene or LPG.
+    // ldoStale: boolean on Worker side; Sheet stores as the string 'true'/'false'/''.
+    const metaSource          = String(result.source || '').trim();
+    const metaLpgUnit         = 'PKR/kg';  // Gap 7: always fixed for cron writes
+    const metaLdoPricingBasis = String(result.ldoPricingBasis || '').trim();
+    const metaLdoStale        = result.ldoStale === true;  // normalize to boolean
+
+    let writeResp;
+    try {
+      const r = await fetch(appsScriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          secret:       fuelSecret,
+          date:         humanDate,
+          petrol:       result.petrol,
+          diesel:       result.diesel,
+          ldo:          result.ldo || null,
+          kerosene:     result.kerosene || null,
+          lpg:          result.lpg || null,
+          lpgUnit:          metaLpgUnit,
+          source:           metaSource,
+          ldoPricingBasis:  metaLdoPricingBasis,
+          ldoStale:         metaLdoStale,
+          // fetchedAt: NOT sent — Apps Script generates this server-side at write time
+          cronSync:     true,  // flag: written by automated cron, not admin
+        }),
+        signal: AbortSignal.timeout(15000)
+      });
+      const txt = await r.text();
+      try { writeResp = JSON.parse(txt); }
+      catch { return { ok: false, error: 'Apps Script non-JSON: ' + txt.slice(0, 200) }; }
+    } catch(e) {
+      return { ok: false, error: 'Apps Script fetch failed: ' + e.message };
+    }
+
+    if (!writeResp || writeResp.ok !== true) {
+      return { ok: false, error: 'Apps Script write rejected: ' + (writeResp?.error || 'unknown') };
+    }
+
+    // Step 2: Verify — read the row back from Sheets and confirm all written values match.
+    // Apps Script returns the saved row in writeResp.written: { date, petrol, diesel, kerosene, lpg, ldo }.
+    // Schema note: lpgUnit and source have no Sheet columns — they are Workers-layer conventions only.
+    //   lpgUnit is enforced at the KV publish step (always set to 'PKR/kg').
+    //   source is stored in KV but not persisted to Sheets.
+    const written = writeResp.written || {};
+
+    // ── cronSync=true: explicit presence check for all required keys ─────────────
+    // Price fields (6) + metadata fields (5) must all be present in written.
+    // Missing any key → verification failure. An explicit null/'' is acceptable only when
+    // the expected value is also null/'' (validated below). Runs BEFORE value comparison.
+    if (cronSync) {
+      const REQUIRED_KEYS = ['date', 'petrol', 'diesel', 'kerosene', 'lpg', 'ldo',
+                             'source', 'lpgUnit', 'ldoPricingBasis', 'fetchedAt', 'ldoStale'];
+      const missingKeys = REQUIRED_KEYS.filter(k => !Object.prototype.hasOwnProperty.call(written, k));
+      if (missingKeys.length > 0) {
+        return { ok: false, error: `Apps Script written response missing required keys: ${missingKeys.join(', ')} — cron requires read-back verification of all 11 fields` };
+      }
+    } else if (!Object.prototype.hasOwnProperty.call(written, 'petrol')) {
+      // Admin/manual + no written fields: lenient acceptance for backward compat with older
+      // Apps Script deployments that do not return written values.
+      return { ok: true, action: writeResp.action, sheetRow: writeResp.sheetRow };
+    }
+
+    // ── Helper: strict numeric parsing ──────────────────────────────────────────
+    // parseFloat('310abc') === 310 — that is WRONG for Sheet verification.
+    // We only accept: actual JS numbers, or strings whose entire value is a valid finite number.
+    const strictParseNum = (v) => {
+      if (typeof v === 'number') return isFinite(v) ? v : NaN;
+      if (typeof v === 'string') {
+        const s = v.trim();
+        if (s === '') return NaN;
+        // /^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$/ — only pure numeric representations
+        if (!/^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s)) return NaN;
+        return parseFloat(s);
+      }
+      return NaN; // null, undefined, object, etc.
+    };
+
+    // ── Helper: verify one numeric field ────────────────────────────────────────
+    // Rules:
+    //   • Required numeric (petrol, diesel): expected never null; Sheet must be strictly
+    //     numeric (no "310abc", "N/A", etc.) and within ±0.01.
+    //   • Optional numeric (kerosene, lpg, ldo):
+    //       - expected null  → written must be strictly null/undefined/'' — nothing else.
+    //       - expected value → Sheet must be strictly numeric and within ±0.01.
+    //   • Never treat null as 0.
+    const verifyNum = (field, expected, written_val) => {
+      if (expected === null || expected === undefined) {
+        // Expected absent — Sheet must be strictly null, undefined, or '' (empty string).
+        // Any other value — including non-numeric strings like "N/A" or "error" — is a mismatch.
+        if (written_val !== null && written_val !== undefined && written_val !== '') {
+          return `Sheet verify mismatch: ${field} expected null/empty but Sheet has "${written_val}"`;
+        }
+      } else {
+        // Expected present — Sheet value must be strictly numeric (no "310abc") and within ±0.01
+        const sheetVal = strictParseNum(written_val);
+        if (isNaN(sheetVal)) {
+          return `Sheet verify mismatch: ${field} expected ${expected} but Sheet returned non-numeric "${written_val}"`;
+        }
+        if (Math.abs(sheetVal - expected) > 0.01) {
+          return `Sheet verify mismatch: ${field} written=${written_val} expected=${expected}`;
+        }
+      }
+      return null; // ok
+    };
+
+    // ── Helper: verify one string metadata field (exact match) ───────────────────
+    const verifyStr = (field, expected, written_val) => {
+      const got = String(written_val ?? '').trim();
+      const exp = String(expected ?? '').trim();
+      if (got !== exp) {
+        return `Sheet verify mismatch: ${field} expected "${exp}" but Sheet has "${got}"`;
+      }
+      return null;
+    };
+
+    // ── Verify effective date ────────────────────────────────────────────────────
+    const sheetDate = (written.date || '').trim();
+    if (sheetDate !== humanDate) {
+      return { ok: false, error: `Sheet verify mismatch: date written="${sheetDate}" expected="${humanDate}"` };
+    }
+
+    // ── Verify required numeric fields ──────────────────────────────────────────
+    let err;
+    err = verifyNum('petrol',   result.petrol,          written.petrol);   if (err) return { ok: false, error: err };
+    err = verifyNum('diesel',   result.diesel,          written.diesel);   if (err) return { ok: false, error: err };
+
+    // ── Verify optional numeric fields (null-safe) ───────────────────────────────
+    err = verifyNum('kerosene', result.kerosene ?? null, written.kerosene); if (err) return { ok: false, error: err };
+    err = verifyNum('lpg',      result.lpg      ?? null, written.lpg);      if (err) return { ok: false, error: err };
+    err = verifyNum('ldo',      result.ldo      ?? null, written.ldo);      if (err) return { ok: false, error: err };
+
+    // ── Verify metadata fields ────────────────────────────────────────────────────
+    // source: exact string match.
+    err = verifyStr('source', metaSource, written.source);           if (err) return { ok: false, error: err };
+    // lpgUnit: exact string match — always 'PKR/kg' for cron writes.
+    err = verifyStr('lpgUnit', metaLpgUnit, written.lpgUnit);        if (err) return { ok: false, error: err };
+    // ldoPricingBasis: exact string match — describes LDO origin only; '' valid when LDO absent.
+    err = verifyStr('ldoPricingBasis', metaLdoPricingBasis, written.ldoPricingBasis); if (err) return { ok: false, error: err };
+    // fetchedAt: Apps Script generates this via new Date().toISOString() at write time.
+    //   We cannot predict the exact value, but we CAN verify it is a valid ISO 8601 timestamp.
+    //   Policy: reject empty, reject non-ISO garbage ("hello", "unknown"), reject impossible
+    //   calendar dates (Feb 31, Feb 29 in non-leap years, Apr 31, day 00, month 13, etc.).
+    //   Accept: full ISO 8601 with time+Z or ±HH:MM offset (e.g. "2026-12-07T04:34:00.000Z").
+    //   NOTE: new Date(str).getTime() is NOT sufficient — V8 normalises "2026-02-31" to Mar 3
+    //   instead of returning NaN. We validate calendar components strictly from the string itself.
+    const sheetFetchedAt = String(written.fetchedAt ?? '').trim();
+    if (!sheetFetchedAt) {
+      return { ok: false, error: 'Sheet verify mismatch: fetchedAt expected ISO 8601 timestamp but Sheet has empty value' };
+    }
+    // Step 1: structural regex — reject non-ISO format outright.
+    // Accepts: YYYY-MM-DDTHH:MM:SS[.fractional](Z | ±HH:MM)
+    const ISO_8601_RE = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+    if (!ISO_8601_RE.test(sheetFetchedAt)) {
+      return { ok: false, error: `Sheet verify mismatch: fetchedAt "${sheetFetchedAt}" is not a valid ISO 8601 timestamp` };
+    }
+    // Step 2: strict calendar-component validation — catches impossible dates the regex allows.
+    // Extract year, month, day from the fixed-position date portion (before 'T').
+    const isoY = parseInt(sheetFetchedAt.slice(0, 4), 10);
+    const isoM = parseInt(sheetFetchedAt.slice(5, 7), 10); // 1-based
+    const isoD = parseInt(sheetFetchedAt.slice(8, 10), 10);
+    const isLeap = (isoY % 4 === 0 && isoY % 100 !== 0) || (isoY % 400 === 0);
+    const daysInMonth = [0, 31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (isoD > daysInMonth[isoM]) {
+      return { ok: false, error: `Sheet verify mismatch: fetchedAt "${sheetFetchedAt}" has an impossible calendar date (month ${isoM} has at most ${daysInMonth[isoM]} days)` };
+    }
+    // ldoStale: Worker sends boolean; Sheet stores as string 'true'/'false'/''.
+    //   Normalize both sides to string for comparison.
+    const expectedLdoStaleStr = metaLdoStale ? 'true' : 'false';
+    const sheetLdoStaleStr    = String(written.ldoStale ?? '').trim();
+    // Allow '' on Sheet to equal 'false' (older rows before this field was added)
+    const sheetLdoStaleBool   = sheetLdoStaleStr === 'true';
+    if (sheetLdoStaleBool !== metaLdoStale) {
+      return { ok: false, error: `Sheet verify mismatch: ldoStale expected "${expectedLdoStaleStr}" but Sheet has "${sheetLdoStaleStr}"` };
+    }
+
+    return { ok: true, action: writeResp.action, sheetRow: writeResp.sheetRow };
+  }
+
+  // ── Retry pending syncs (Gap 4 — retry queue) ────────────────────────────────
+  // On each cron run, attempt to re-sync any records that failed in a previous run.
+  // Idempotent: same effective date + source → Apps Script upserts (no duplicate rows).
+  async function retryPendingSyncs(env) {
+    try {
+      const pendingRaw = await env.LICENSE_KV.get('fuel_sync_pending');
+      if (!pendingRaw) return;
+      const pending = JSON.parse(pendingRaw);
+      if (!Array.isArray(pending) || pending.length === 0) return;
+
+      const stillPending = [];
+      for (const item of pending) {
+        const r = await sheetsWriteAndVerify(item, env, { cronSync: true });
+        if (r.ok) {
+          // Sheet write succeeded — now safe to publish to KV
+          await publishToKv(item, env);
+        } else {
+          stillPending.push(item); // keep for next retry
+        }
+      }
+
+      if (stillPending.length === 0) {
+        await env.LICENSE_KV.delete('fuel_sync_pending');
+      } else {
+        await env.LICENSE_KV.put('fuel_sync_pending', JSON.stringify(stillPending), { expirationTtl: 86400 * 7 });
+      }
+    } catch(e) {}
+  }
+
+  // ── KV publish (Gap 4 + Gap 5 — same-date correction) ───────────────────────
+  // Publishes a verified result to KV. Handles same-date correction:
+  //   - Price unchanged for same date → skip (no-op)
+  //   - Corrected price for same date → replace (audit trail preserved in history)
+  //   - Older effective date → reject (never overwrite newer)
+  //   - manualUpdate flag set → never overwrite
+  async function publishToKv(result, env) {
+    try {
+      const existingRaw = await env.LICENSE_KV.get('fuel_rates');
+      if (existingRaw) {
+        const ex = JSON.parse(existingRaw);
+        // Guard 1: never overwrite a manual admin update
+        if (ex.manualUpdate) return { skipped: 'manualUpdate' };
+        // Guard 2: never overwrite a newer effective date with an older one
+        if (ex.effective && result.effective && result.effective < ex.effective) {
+          return { skipped: 'olderDate', existing: ex.effective, incoming: result.effective };
+        }
+        // Gap 5 — same-date correction logic:
+        if (ex.effective && result.effective && ex.effective === result.effective) {
+          // Determine if prices actually changed
+          const unchanged = (
+            Math.abs((ex.petrol  || 0) - (result.petrol  || 0)) < 0.01 &&
+            Math.abs((ex.diesel  || 0) - (result.diesel  || 0)) < 0.01 &&
+            Math.abs((ex.kerosene|| 0) - (result.kerosene|| 0)) < 0.01 &&
+            Math.abs((ex.lpg     || 0) - (result.lpg     || 0)) < 0.01 &&
+            Math.abs((ex.ldo     || 0) - (result.ldo     || 0)) < 0.01
+          );
+          if (unchanged) return { skipped: 'sameDateUnchanged', effective: result.effective };
+          // Prices differ — this is a correction; replace (fall through to save below)
+          result = { ...result, correctedAt: Date.now(), previousPetrol: ex.petrol, previousDiesel: ex.diesel };
+        }
+      }
+    } catch(e) {}
+
+    // Gap 7: always include lpgUnit in KV record
+    const toSave = {
+      ...result,
+      savedAt:  Date.now(),
+      lpgUnit:  'PKR/kg',          // explicit unit — LPG price always PKR per kg
+      kerosene: result.kerosene || null,
+      lpg:      result.lpg      || null,
+      ldo:      result.ldo      || null,
+    };
+    try {
+      await env.LICENSE_KV.put('fuel_rates', JSON.stringify(toSave), { expirationTtl: 86400 * 15 });
+    } catch(e) { return { error: 'KV put failed: ' + e.message }; }
+
+    // Gap 5 — history: same-date correction replaces existing entry (no duplicate), others prepend
+    try {
+      const histRaw = await env.LICENSE_KV.get('fuel_history');
+      const hist = histRaw ? JSON.parse(histRaw) : [];
+      // Remove any existing entry with same effective date (handles correction case)
+      const filtered = hist.filter(h => h.effective !== toSave.effective);
+      filtered.unshift(toSave);
+      // Keep at most 24 history records (2 weeks of daily updates + buffer)
+      await env.LICENSE_KV.put('fuel_history', JSON.stringify(filtered.slice(0, 24)));
+    } catch(e2) {}
+
+    return { ok: true };
+  }
+
+  // ── Step 0: Retry any previously failed Sheets syncs ─────────────────────────
+  await retryPendingSyncs(env);
+
   let result = null;
 
-  // Try 1: autoones.com — free forever API, no auth, OGRA official rates
+  // ── Cron source A: oilprices.pk JSON API — OGRA-notified Petrol/Diesel/SKO/LPG, CC BY 4.0
   try {
-    const aResp = await fetch('https://api2.autoones.com/api/fuel-prices', {
-      headers: { 'Accept': 'application/json', 'User-Agent': 'OutreachNest-Market/1.0' },
+    const opResp = await fetch('https://oilprices.pk/api/latest', {
+      headers: {
+        'Accept': 'application/json',
+        'User-Agent': 'OutreachNest-Market/1.0 (getoutreachnest.com)',
+      },
       signal: AbortSignal.timeout(8000)
     });
-    if (aResp.ok) {
-      const aData = await aResp.json();
-      const prices = aData.prices || [];
-      const petrolRow = prices.find(r => /petrol/i.test(r.fuel || r.slug || ''));
-      const dieselRow = prices.find(r => /diesel/i.test(r.fuel || r.slug || ''));
-      const petrol  = petrolRow ? parseFloat(petrolRow.price_pkr) : null;
-      const diesel  = dieselRow ? parseFloat(dieselRow.price_pkr) : null;
-      const effective = (petrolRow && petrolRow.effective_date) ? petrolRow.effective_date.slice(0,10) : new Date().toISOString().slice(0,10);
-      const CURRENT_PETROL = 318;
-      if (petrol && petrol > 200 && petrol <= CURRENT_PETROL && diesel && diesel > 200) {
-        result = { petrol, diesel, kerosene: kerosene || 177.59, effective, source: 'autoones.com' };
+    if (opResp.ok) {
+      const opData = await opResp.json();
+      const products = opData.products || opData.data || [];
+      const findProd = (re) => products.find(p => re.test(p.name || p.product || ''));
+      const petrolRow  = findProd(/motor\s*spirit|petrol/i);
+      const dieselRow  = findProd(/high\s*speed\s*diesel|HSD/i);
+      const keroRow    = findProd(/kerosene|SKO/i);
+      const lpgRow     = findProd(/liquefied\s*petroleum|LPG/i);
+      const petrol     = petrolRow  ? parseFloat(petrolRow.price)  : null;
+      const diesel     = dieselRow  ? parseFloat(dieselRow.price)  : null;
+      const kerosene   = keroRow    ? parseFloat(keroRow.price)    : null;
+      const lpg        = lpgRow     ? parseFloat(lpgRow.price)     : null;
+      const effective  = opData.effective_date ? String(opData.effective_date).slice(0,10) : null;
+      if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200 && effective) {
+        result = {
+          petrol, diesel,
+          kerosene: kerosene || null,
+          lpg: lpg || null,   // unit: PKR/kg per OGRA notification
+          lpgUnit: 'PKR/kg',  // Gap 7: explicit unit field
+          ldo: null,          // fetched separately from PSO below
+          effective,
+          fetchedAt: Date.now(),
+          source: 'oilprices.pk',
+          attribution: 'https://oilprices.pk',  // CC BY 4.0
+        };
       }
     }
   } catch(e) {}
 
-  // Try PSO with multiple User-Agent variations
-  const agents = [
+  // ── Cron source B: psopk.com — PSO supply-point prices (all products including LDO)
+  //    If oilprices.pk succeeded, only extract LDO from PSO.
+  //    If oilprices.pk failed, extract all available products from PSO as fallback.
+  const psoAgents = [
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
-    'Googlebot/2.1 (+http://www.google.com/bot.html)',
   ];
-  for (const agent of agents) {
-    if (result) break;
+  for (const agent of psoAgents) {
     try {
-      const r = await fetch('https://psopk.com/en/fuels/fuel-prices', {
+      const pResp = await fetch('https://www.psopk.com/en/fuels/fuel-prices', {
         headers: {
           'User-Agent': agent,
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -3327,49 +3751,60 @@ async function fetchAndSaveFuelRates(env) {
         },
         signal: AbortSignal.timeout(15000),
       });
-      if (r.ok) {
-        const html = await r.text();
-        if (html.length > 1000) result = parsePsoHtml(html);
-      }
-    } catch(e) {}
-  }
-
-  // Try OGRA
-  if (!result) {
-    try {
-      const r = await fetch('https://www.ogra.org.pk/ogra-determined-petroleum-prices', {
-        headers: { 'User-Agent': agents[0], 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
-        signal: AbortSignal.timeout(12000),
-      });
-      if (r.ok) {
-        const html = await r.text();
-        if (html.length > 500) {
-          const pm = html.match(/[Pp]etrol[^<]{0,200}Rs\.?\s*(\d{3}(?:\.\d{1,2})?)/i);
-          const dm = html.match(/[Dd]iesel[^<]{0,200}Rs\.?\s*(\d{3}(?:\.\d{1,2})?)/i);
-          if (pm && dm) {
-            const p = parseFloat(pm[1]), d = parseFloat(dm[1]);
-            if (p > 200 && p < 500 && d > 200) result = { petrol: p, diesel: d, kerosene: 177.59, effective: new Date().toISOString().slice(0,10), source: 'ogra.org.pk' };
+      if (pResp.ok) {
+        const html = await pResp.text();
+        if (html.length > 1000) {
+          const psoData = parsePsoHtml(html);
+          if (psoData) {
+            if (result) {
+              // oilprices.pk succeeded — merge only LDO from PSO
+              if (psoData.ldo) {
+                result.ldo = psoData.ldo;
+                result.ldoSource = 'psopk.com';
+                result.ldoPricingBasis = 'supply-point (excl. freight)';
+                result.ldoEffective = psoData.effective;
+              }
+            } else {
+              // oilprices.pk failed — use full PSO result with lpgUnit.
+              // If PSO returned LDO, its pricing basis is always supply-point regardless
+              // of whether PSO is the primary or fallback source.
+              result = {
+                ...psoData,
+                fetchedAt: Date.now(),
+                lpgUnit: 'PKR/kg',
+                ...(psoData.ldo ? { ldoPricingBasis: 'supply-point (excl. freight)' } : {}),
+              };
+            }
+            break; // PSO succeeded — no need to retry with another agent
           }
         }
       }
     } catch(e) {}
   }
 
-  // Save to KV (expires in 2 hours — cron runs every hour so fresh data always available)
-  // But do NOT overwrite a recent manual update (manualUpdate flag, saved within last 15 days)
-  try {
-    const existing = await env.LICENSE_KV.get('fuel_rates');
-    if (existing) {
-      const ex = JSON.parse(existing);
-      if (ex.manualUpdate) {
-        return; // manual update present — cron must never overwrite it
-      }
-    }
-  } catch(e) {}
-  const toSave = { ...(result || FALLBACK), savedAt: Date.now() };
-  try {
-    await env.LICENSE_KV.put('fuel_rates', JSON.stringify(toSave), { expirationTtl: 7200 });
-  } catch(e) {}
+  // ── Both sources failed — keep existing KV record intact ─────────────────────
+  if (!result) return;
+
+  // ── Gap 4: Sheets-first publishing ───────────────────────────────────────────
+  // Write to Sheets → verify → only then publish to KV.
+  // If Sheets fails: queue for retry, preserve existing KV (do NOT publish).
+  const sheetResult = await sheetsWriteAndVerify(result, env, { cronSync: true });
+  if (!sheetResult.ok) {
+    // Sheets write or verify failed — queue for retry on next cron run
+    try {
+      const pendingRaw = await env.LICENSE_KV.get('fuel_sync_pending');
+      const pending = pendingRaw ? JSON.parse(pendingRaw) : [];
+      // Idempotent: replace any existing pending entry for the same effective date
+      const filtered = pending.filter(p => p.effective !== result.effective || p.source !== result.source);
+      filtered.unshift({ ...result, pendingSince: Date.now(), sheetError: sheetResult.error });
+      await env.LICENSE_KV.put('fuel_sync_pending', JSON.stringify(filtered.slice(0, 10)), { expirationTtl: 86400 * 7 });
+    } catch(e) {}
+    // Do NOT publish to KV — existing record preserved
+    return;
+  }
+
+  // Sheets write verified — now safe to publish to KV
+  await publishToKv(result, env);
 }
 
 // ── Solar Prices scraper — called by cron every 6h ───────────────────────────

@@ -386,7 +386,7 @@ footer a{color:#4a7a6a;text-decoration:none}
       <div id="fuel-body"><div class="loading"></div></div>
       <!-- Fuel History -->
       <div id="fuel-history-box"></div>
-      <div class="source-line">📡 Source: <a href="https://psopk.com/en/fuels/fuel-prices" target="_blank" rel="noopener">psopk.com</a> / <a href="https://www.ogra.org.pk" target="_blank" rel="noopener">OGRA</a> — official notified prices.</div>
+      <div class="source-line">📡 Source: <a href="https://oilprices.pk" target="_blank" rel="noopener">oilprices.pk</a> (CC BY 4.0, OGRA-notified) · <a href="https://www.psopk.com/en/fuels/fuel-prices" target="_blank" rel="noopener">psopk.com</a> (LDO, supply-point)</div>
     </div>
 
     <!-- Gold & Silver -->
@@ -761,6 +761,19 @@ function renderFuel(d){
     var unit = item.unit || '/ litre';
     if(!price && item.key!=='ldo') return;
     if(item.key==='ldo' && !price) return;
+    // LDO stale badge: shown when worker recovered LDO from a previous KV record
+    var ldoStaleBadge = '';
+    if(item.key==='ldo' && d.ldoStale) {
+      var ldoEffStr = '';
+      if(d.ldoEffective) {
+        try{
+          var lp=d.ldoEffective.split('-'), lm=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          ldoEffStr = ' as of '+lp[2]+' '+lm[parseInt(lp[1],10)-1];
+        }catch(e){}
+      }
+      ldoStaleBadge = '<span title="LDO from previous verified record'+ldoEffStr+'" style="margin-left:6px;font-size:10px;'
+        +'background:rgba(180,120,40,0.15);color:#b87828;border-radius:3px;padding:1px 5px;vertical-align:middle">stale'+ldoEffStr+'</span>';
+    }
     if(item.isLpg) {
       // LPG rendered separately via fetchLpgLive() — placeholder here
       html+='<div class="row" id="lpg-live-row"><div class="row-label">🟠 LPG</div>'
@@ -770,7 +783,7 @@ function renderFuel(d){
       return;
     }
     html+='<div class="row"><div class="row-label">'+item.icon+' '+item.name+'</div>'
-      +'<div><span class="row-val">'+fmt(price,2)+'</span><span style="font-size:11px;font-weight:400;color:var(--muted)"> ('+unit+')</span></div></div>';
+      +'<div><span class="row-val">'+fmt(price,2)+'</span><span style="font-size:11px;font-weight:400;color:var(--muted)"> ('+unit+')</span>'+ldoStaleBadge+'</div></div>';
   });
   // Date display — format YYYY-MM-DD to readable
   var dateStr = '—';
@@ -781,8 +794,8 @@ function renderFuel(d){
       dateStr = parts[2]+' '+months[parseInt(parts[1],10)-1]+' '+parts[0];
     }catch(e){ dateStr = d.effective; }
   }
-  var srcLabel = d.source === 'autoones.com'  ? '📡 Live: <a href="https://autoones.com/petrol-prices-in-pakistan" target="_blank" rel="noopener" style="color:#4a7a6a">autoones.com</a>'
-               : d.source === 'psopk.com'   ? '📡 Live: <a href="https://psopk.com/en/fuels/fuel-prices" target="_blank" rel="noopener" style="color:#4a7a6a">psopk.com</a>'
+  var srcLabel = d.source === 'oilprices.pk'  ? '📡 <a href="https://oilprices.pk" target="_blank" rel="noopener" style="color:#4a7a6a">oilprices.pk</a> · OGRA-notified · <span style="font-size:10px;opacity:.7">CC BY 4.0</span>'
+               : d.source === 'psopk.com'   ? '📡 Live: <a href="https://www.psopk.com/en/fuels/fuel-prices" target="_blank" rel="noopener" style="color:#4a7a6a">psopk.com</a> · PSO supply-point'
                : d.source === 'ogra.org.pk' ? '📡 Live: <a href="https://www.ogra.org.pk" target="_blank" rel="noopener" style="color:#4a7a6a">ogra.org.pk</a>'
                : '📡 Source: <a href="https://www.ogra.org.pk" target="_blank" rel="noopener" style="color:#4a7a6a">OGRA official</a>';
   html+='<div style="font-size:11px;color:var(--muted);margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">'

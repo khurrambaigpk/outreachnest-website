@@ -49,11 +49,14 @@ function safeCompare_(a, b) {
 /**
  * Sort fuel sheet data rows (row 2 onwards) by date descending — latest date first.
  * Column A contains dates as text strings like "4 Dec 2026".
+ * Sorts all columns A–K (11 cols) so metadata columns G–K move with their row.
  */
 function sortFuelSheetByDate_(sheet) {
   var lastRow = sheet.getLastRow();
   if (lastRow < 3) return; // nothing to sort (only header + 1 row)
-  var dataRange = sheet.getRange(2, 1, lastRow - 1, 6);
+  var lastCol = sheet.getLastColumn();
+  var numCols = Math.max(lastCol, 11); // include metadata cols G-K even if sparse
+  var dataRange = sheet.getRange(2, 1, lastRow - 1, numCols);
   var rows = dataRange.getValues();
 
   // Parse "D MMM YYYY" → comparable number YYYYMMDD
@@ -378,19 +381,30 @@ function doPost(e) {
     }
 
     var existingValidRows = readRes.rows.filter(function(r) { return r.date === date; });
-    // Write order matches Sheet columns: A=date, B=petrol, C=diesel, D=ldo, E=kerosene, F=lpg
-    var newRow = [date, petrol, diesel, ldo !== null ? ldo : '', kerosene, lpg];
+    // Write order matches Sheet columns:
+    //   A=date, B=petrol, C=diesel, D=ldo, E=kerosene, F=lpg
+    //   G=source, H=lpgUnit, I=ldoPricingBasis, J=fetchedAt, K=ldoStale
+    //   Column I stores the LDO-specific pricing note only; it does not apply to other products.
+    var fetchedAt        = new Date().toISOString();
+    var source           = String(body.source           || '').trim().substring(0, 100);
+    var lpgUnit          = String(body.lpgUnit          || '').trim().substring(0, 20);
+    var ldoPricingBasis  = String(body.ldoPricingBasis  || '').trim().substring(0, 50);
+    var ldoStale         = body.ldoStale === true ? 'true' : (body.ldoStale === false ? 'false' : '');
+    var newRow = [
+      date, petrol, diesel, ldo !== null ? ldo : '', kerosene, lpg,
+      source, lpgUnit, ldoPricingBasis, fetchedAt, ldoStale
+    ];
     var action, sheetRow;
 
     if (existingValidRows.length === 1) {
-      var rng1 = sheet.getRange(existingValidRows[0].sheetRow, 1, 1, 6);
+      var rng1 = sheet.getRange(existingValidRows[0].sheetRow, 1, 1, 11);
       rng1.getCell(1,1).setNumberFormat('@STRING@');
       rng1.setValues([newRow]);
       action   = 'updated';
       sheetRow = existingValidRows[0].sheetRow;
     } else {
       sheet.insertRowBefore(2);
-      var rng2 = sheet.getRange(2, 1, 1, 6);
+      var rng2 = sheet.getRange(2, 1, 1, 11);
       rng2.getCell(1,1).setNumberFormat('@STRING@');
       rng2.setValues([newRow]);
       action   = 'inserted';
@@ -408,25 +422,38 @@ function doPost(e) {
       if (normalizeCellDate_(allRows2[si][0]) === date) { sheetRow = si + 1; break; }
     }
 
-    var saved    = sheet.getRange(sheetRow, 1, 1, 6).getValues()[0];
+    // Read back all 11 columns to verify — genuine Sheet read, not an echo of POST payload.
+    // Cols: A=date, B=petrol, C=diesel, D=ldo, E=kerosene, F=lpg,
+    //       G=source, H=lpgUnit, I=ldoPricingBasis, J=fetchedAt, K=ldoStale
+    var saved    = sheet.getRange(sheetRow, 1, 1, 11).getValues()[0];
     var sDate    = normalizeCellDate_(saved[0]);
     var sP       = parseFloat(saved[1]);
     var sD       = parseFloat(saved[2]);
-    // saved[3]=ldo, saved[4]=kerosene, saved[5]=lpg (matches new Sheet column order)
-    var sLdo     = saved[3] !== '' ? parseFloat(saved[3]) : null;
-    var sK       = saved[4] !== '' ? parseFloat(saved[4]) : null;
-    var sL       = saved[5] !== '' ? parseFloat(saved[5]) : null;
+    var sLdo     = saved[3] !== '' && saved[3] !== null ? parseFloat(saved[3]) : null;
+    var sK       = saved[4] !== '' && saved[4] !== null ? parseFloat(saved[4]) : null;
+    var sL       = saved[5] !== '' && saved[5] !== null ? parseFloat(saved[5]) : null;
+    // Metadata columns (G–K)
+    var sSrc         = String(saved[6]  || '').trim();
+    var sLpgUnit     = String(saved[7]  || '').trim();
+    var sLdoPricBas  = String(saved[8]  || '').trim();
+    var sFetchAt     = String(saved[9]  || '').trim();
+    var sLdoStl      = String(saved[10] || '').trim();
     var mismatch = [];
     if (sDate !== date)                               mismatch.push('date');
-    if (Math.abs(sP-petrol)   > 0.001)               mismatch.push('petrol');
-    if (Math.abs(sD-diesel)   > 0.001)               mismatch.push('diesel');
+    if (isNaN(sP) || Math.abs(sP-petrol) > 0.001)    mismatch.push('petrol');
+    if (isNaN(sD) || Math.abs(sD-diesel) > 0.001)    mismatch.push('diesel');
     if (kerosene && sK && Math.abs(sK-kerosene) > 0.001) mismatch.push('kerosene');
     if (lpg      && sL && Math.abs(sL-lpg)      > 0.001) mismatch.push('lpg');
     if (mismatch.length > 0)
       return jsonOut_({ ok: false, error: 'Write verification failed: ' + mismatch.join(', ') });
 
     return jsonOut_({ ok: true, action: action, sheetRow: sheetRow,
-                      written: { date: sDate, petrol: sP, diesel: sD, kerosene: sK, lpg: sL, ldo: sLdo } });
+                      written: {
+                        date: sDate, petrol: sP, diesel: sD,
+                        kerosene: sK, lpg: sL, ldo: sLdo,
+                        source: sSrc, lpgUnit: sLpgUnit, ldoPricingBasis: sLdoPricBas,
+                        fetchedAt: sFetchAt, ldoStale: sLdoStl
+                      } });
 
   } catch (err) {
     return jsonOut_({ ok: false, error: err.message });

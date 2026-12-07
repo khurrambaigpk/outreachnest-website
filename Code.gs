@@ -437,7 +437,9 @@ function doPost(e) {
     var sLpgUnit     = String(saved[7]  || '').trim();
     var sLdoPricBas  = String(saved[8]  || '').trim();
     var sFetchAt     = String(saved[9]  || '').trim();
-    var sLdoStl      = String(saved[10] || '').trim();
+    // saved[10] = ldoStale — Google Sheets auto-converts string 'true'/'false' to boolean TRUE/FALSE.
+    // Do NOT use `|| ''` — boolean false is falsy and would be swallowed to empty string.
+    var sLdoStl      = (saved[10] === true) ? 'true' : (saved[10] === false) ? 'false' : String(saved[10]).trim();
     var mismatch = [];
     if (sDate !== date)                               mismatch.push('date');
     if (isNaN(sP) || Math.abs(sP-petrol) > 0.001)    mismatch.push('petrol');

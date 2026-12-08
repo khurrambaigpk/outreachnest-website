@@ -3694,47 +3694,47 @@ async function fetchAndSaveFuelRates(env) {
 
   let result = null;
 
-  // ── Cron source A: oilprices.pk JSON API — OGRA-notified Petrol/Diesel/SKO/LPG, CC BY 4.0
+  // ── Cron source A: autoones.com JSON API — OGRA-notified Petrol/Diesel/SKO/LPG
   try {
-    const opResp = await fetch('https://oilprices.pk/api/latest', {
+    const aResp = await fetch('https://api2.autoones.com/api/fuel-prices', {
       headers: {
         'Accept': 'application/json',
         'User-Agent': 'OutreachNest-Market/1.0 (getoutreachnest.com)',
       },
       signal: AbortSignal.timeout(8000)
     });
-    if (opResp.ok) {
-      const opData = await opResp.json();
-      const products = opData.products || opData.data || [];
-      const findProd = (re) => products.find(p => re.test(p.name || p.product || ''));
-      const petrolRow  = findProd(/motor\s*spirit|petrol/i);
-      const dieselRow  = findProd(/high\s*speed\s*diesel|HSD/i);
-      const keroRow    = findProd(/kerosene|SKO/i);
-      const lpgRow     = findProd(/liquefied\s*petroleum|LPG/i);
-      const petrol     = petrolRow  ? parseFloat(petrolRow.price)  : null;
-      const diesel     = dieselRow  ? parseFloat(dieselRow.price)  : null;
-      const kerosene   = keroRow    ? parseFloat(keroRow.price)    : null;
-      const lpg        = lpgRow     ? parseFloat(lpgRow.price)     : null;
-      const effective  = opData.effective_date ? String(opData.effective_date).slice(0,10) : null;
-      if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200 && effective) {
+    if (aResp.ok) {
+      const aData = await aResp.json();
+      const prices = aData.prices || [];
+      const petrolRow  = prices.find(r => /petrol/i.test(r.fuel || r.slug || ''));
+      const dieselRow  = prices.find(r => /diesel/i.test(r.fuel || r.slug || ''));
+      const keroRow    = prices.find(r => /kerosene|SKO/i.test(r.fuel || r.slug || ''));
+      const lpgRow     = prices.find(r => /\bLPG\b|liquefied\s*petroleum/i.test(r.fuel || r.slug || ''));
+      const petrol     = petrolRow ? parseFloat(petrolRow.price_pkr) : null;
+      const diesel     = dieselRow ? parseFloat(dieselRow.price_pkr) : null;
+      const kerosene   = keroRow   ? parseFloat(keroRow.price_pkr)   : null;
+      const lpg        = lpgRow    ? parseFloat(lpgRow.price_pkr)    : null;
+      const effective  = (petrolRow && petrolRow.effective_date)
+        ? String(petrolRow.effective_date).slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+      if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200) {
         result = {
           petrol, diesel,
           kerosene: kerosene || null,
-          lpg: lpg || null,   // unit: PKR/kg per OGRA notification
-          lpgUnit: 'PKR/kg',  // Gap 7: explicit unit field
+          lpg: lpg || null,
+          lpgUnit: 'PKR/kg',
           ldo: null,          // fetched separately from PSO below
           effective,
           fetchedAt: Date.now(),
-          source: 'oilprices.pk',
-          attribution: 'https://oilprices.pk',  // CC BY 4.0
+          source: 'autoones.com',
         };
       }
     }
   } catch(e) {}
 
   // ── Cron source B: psopk.com — PSO supply-point prices (all products including LDO)
-  //    If oilprices.pk succeeded, only extract LDO from PSO.
-  //    If oilprices.pk failed, extract all available products from PSO as fallback.
+  //    If autoones.com succeeded, only extract LDO from PSO.
+  //    If autoones.com failed, extract all available products from PSO as fallback.
   const psoAgents = [
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',

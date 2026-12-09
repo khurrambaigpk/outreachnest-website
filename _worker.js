@@ -1444,7 +1444,7 @@ const FUEL_OGRA_LPG_SOURCE = 'ogra-producer';
 // Apps Script fuel write/verify can legitimately take several seconds; a 15s abort made successful writes look failed
 // and re-queued them forever. Workers have no wall-clock cap on awaiting a subrequest, so 30s is safe for both
 // the admin request and the scheduled handler.
-const FUEL_APPS_SCRIPT_TIMEOUT_MS = 30000;
+const FUEL_APPS_SCRIPT_TIMEOUT_MS = 55000;
 function kvLpgVerified(rec) { return !!rec && rec.lpgSource === FUEL_OGRA_LPG_SOURCE; }
 // Forward the Sheet's explicit stale flags (booleans) for prices that are actually present.
 function applySheetStaleFlags(target, row) {
@@ -3648,6 +3648,8 @@ async function fetchAndSaveFuelRates(env) {
     const metaLdoStale        = sv.ldoStale === true;  // normalize to boolean
 
     let writeResp;
+    const diagT0 = Date.now();
+    const diag = async (o) => { try { await env.LICENSE_KV.put('fuel_sync_diag', JSON.stringify({ at: new Date().toISOString(), ms: Date.now() - diagT0, effective: result.effective, ...o }), { expirationTtl: 86400 * 7 }); } catch(_) {} };
     try {
       const r = await fetch(appsScriptUrl, {
         method: 'POST',
@@ -3674,8 +3676,11 @@ async function fetchAndSaveFuelRates(env) {
       });
       const txt = await r.text();
       try { writeResp = JSON.parse(txt); }
-      catch { return { ok: false, error: 'Apps Script non-JSON: ' + txt.slice(0, 200) }; }
+      catch { await diag({ http: r.status, nonJson: txt.slice(0, 300) }); return { ok: false, error: 'Apps Script non-JSON: ' + txt.slice(0, 200) }; }
+      await diag({ http: r.status, ok: writeResp && writeResp.ok === true, error: writeResp && writeResp.error ? String(writeResp.error).slice(0, 300) : null,
+                   action: writeResp && writeResp.action, timingMs: writeResp && writeResp.timingMs });
     } catch(e) {
+      await diag({ fetchError: String((e && e.name) || '') + ': ' + String((e && e.message) || '').slice(0, 200) });
       // A timeout/abort is AMBIGUOUS (the write may still complete in Apps Script and holds its lock meanwhile):
       // mark busy so the caller does not pile a second write on top of it in the same run.
       return { ok: false, busy: /timeout|abort/i.test(String((e && e.name) || '') + ' ' + String((e && e.message) || '')), error: 'Apps Script fetch failed: ' + e.message };
@@ -4097,6 +4102,15 @@ async function fetchAndSaveFuelRates(env) {
           console.warn('[fuel] PSO page too short (' + html.length + ' bytes) — likely blocked or error page');
         } else {
           const psoData = parsePsoHtml(html);
+          try {
+            const li2 = html.search(/>\s*LDO\s*</i), ei = html.search(/Effective\s+From/i), ui = html.search(/Last\s+Updated/i);
+            const cut = (i, n) => (i >= 0 ? html.slice(i, i + n).replace(/\s+/g, ' ') : null);
+            await env.LICENSE_KV.put('fuel_pso_parse', JSON.stringify({
+              at: new Date().toISOString(),
+              parsed: psoData ? { petrol: psoData.petrol, diesel: psoData.diesel, ldo: psoData.ldo, kerosene: psoData.kerosene, effective: psoData.effective, partial: !!psoData.partial } : null,
+              ldoRow: (cut(li2 - 5, 110) || '').split(/<\/tr>/i)[0] || null, effectiveHtml: cut(ei, 140), updatedHtml: cut(ui, 120)
+            }), { expirationTtl: 86400 * 7 });
+          } catch(_) {}
           if (!psoData) console.warn('[fuel] PSO page fetched (' + html.length + ' bytes) but parsePsoHtml returned null (layout change or missing PREMIER/HI-CETANE/Effective date)');
           if (psoData) {
             if (result) {

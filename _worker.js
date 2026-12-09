@@ -1466,6 +1466,47 @@ function attachMatchingKvMeta(target, kv) {
   }
 }
 
+// Stale carry-forward shared by the cron, the retry queue and the admin publish path.
+async function carryForwardStale(result, env) {
+  try {
+    const existingRaw = await env.LICENSE_KV.get('fuel_rates');
+    if (!existingRaw) return;
+    const ex = JSON.parse(existingRaw);
+    for (const field of ['kerosene', 'lpg', 'ldo']) {
+      if (field === 'lpg' && !kvLpgVerified(ex)) continue;   // unverified LPG is never carried forward
+      const incomingVal = result[field];
+      const existingVal = ex[field];
+      const incomingMissing = (incomingVal === null || incomingVal === undefined || incomingVal === 0);
+      const existingValid = (existingVal !== null && existingVal !== undefined && existingVal > 0);
+      if (incomingMissing && existingValid) {
+        result[field] = existingVal;
+        result[`${field}Stale`] = true;
+        result[`${field}Effective`] = ex[`${field}Effective`] || null;
+        let fs = ex[`${field}FirstSeen`];
+        if (!fs) {
+          // Record was rewritten without metadata (older admin save): recover FirstSeen from
+          // history entries that carried it for the very same value. Never invented.
+          try {
+            const hRaw = await env.LICENSE_KV.get('fuel_history');
+            const hist = hRaw ? JSON.parse(hRaw) : [];
+            const hit = hist.filter(h => h && h[`${field}FirstSeen`] && Math.abs(parseFloat(h[field]) - existingVal) < 0.005)
+                            .map(h => h[`${field}FirstSeen`]).sort()[0];
+            if (hit) fs = hit;
+          } catch(_) {}
+        }
+        if (fs) result[`${field}FirstSeen`] = fs;
+        if (ex[`${field}Source`]) result[`${field}Source`] = ex[`${field}Source`];
+        if (field === 'lpg') result.lpgSource = ex.lpgSource;
+        if (field === 'ldo' && ex.ldoPricingBasis && !result.ldoPricingBasis) {
+          result.ldoPricingBasis = ex.ldoPricingBasis;
+        }
+      }
+    }
+  } catch(e) {
+    console.error('[fuel] stale-preservation KV read failed:', e && e.message);
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     // ── Load secrets from Cloudflare Secrets bindings ──────────────────────
@@ -2244,6 +2285,9 @@ export default {
         const kvData = { petrol, diesel, ldo, kerosene, lpg, effective, source,
                          ...(lpg ? { lpgSource: FUEL_OGRA_LPG_SOURCE, ...(lpgEffective ? { lpgEffective } : {}), ...(lpgRef ? { lpgRef } : {}) } : {}),
                          savedAt: Date.now(), manualUpdate: true };
+        // Mandate item 1: same stale carry-forward as the cron path, so an admin save that omits
+        // LDO/kerosene never drops their stale flags / Effective / FirstSeen.
+        await carryForwardStale(kvData, env);
         await env.LICENSE_KV.put('fuel_rates', JSON.stringify(kvData), { expirationTtl: 86400 * 15 });
 
         // Update fuel_history KV cache (sorted newest-first, dedup by effective)
@@ -3769,34 +3813,6 @@ async function fetchAndSaveFuelRates(env) {
   // never filled from the record-level `effective` (that would present today's date as the date
   // the old price took effect). `<field>FirstSeen` (earliest date the value appears in history)
   // is carried unchanged when present and is informational only — not an official effective date.
-  async function carryForwardStale(result, env) {
-    try {
-      const existingRaw = await env.LICENSE_KV.get('fuel_rates');
-      if (!existingRaw) return;
-      const ex = JSON.parse(existingRaw);
-      for (const field of ['kerosene', 'lpg', 'ldo']) {
-        if (field === 'lpg' && !kvLpgVerified(ex)) continue;   // unverified LPG is never carried forward
-        const incomingVal = result[field];
-        const existingVal = ex[field];
-        const incomingMissing = (incomingVal === null || incomingVal === undefined || incomingVal === 0);
-        const existingValid = (existingVal !== null && existingVal !== undefined && existingVal > 0);
-        if (incomingMissing && existingValid) {
-          result[field] = existingVal;
-          result[`${field}Stale`] = true;
-          result[`${field}Effective`] = ex[`${field}Effective`] || null;
-          if (ex[`${field}FirstSeen`]) result[`${field}FirstSeen`] = ex[`${field}FirstSeen`];
-          if (ex[`${field}Source`]) result[`${field}Source`] = ex[`${field}Source`];
-          if (field === 'lpg') result.lpgSource = ex.lpgSource;
-          if (field === 'ldo' && ex.ldoPricingBasis && !result.ldoPricingBasis) {
-            result.ldoPricingBasis = ex.ldoPricingBasis;
-          }
-        }
-      }
-    } catch(e) {
-      console.error('[fuel] stale-preservation KV read failed:', e && e.message);
-    }
-  }
-
   async function retryPendingSyncs(env) {
     try {
       const pendingRaw = await env.LICENSE_KV.get('fuel_sync_pending');

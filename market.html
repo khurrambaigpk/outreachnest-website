@@ -761,29 +761,31 @@ function renderFuel(d){
     var unit = item.unit || '/ litre';
     if(!price && item.key!=='ldo') return;
     if(item.key==='ldo' && !price) return;
-    // LDO stale badge: shown when worker recovered LDO from a previous KV record
-    var ldoStaleBadge = '';
-    if(item.key==='ldo' && d.ldoStale) {
-      var ldoEffStr = '';
-      if(d.ldoEffective) {
+    // Stale badge (LDO / kerosene / LPG): shown when the API carried the price forward from a
+    // previous verified record. Uses <key>Stale / <key>Effective; never presents it as current.
+    var staleBadge = '';
+    if(d[item.key+'Stale']) {
+      var effStr = '';
+      var eff = d[item.key+'Effective'];
+      if(eff) {
         try{
-          var lp=d.ldoEffective.split('-'), lm=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-          ldoEffStr = ' as of '+lp[2]+' '+lm[parseInt(lp[1],10)-1];
+          var lp=eff.split('-'), lm=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          effStr = ' as of '+lp[2]+' '+lm[parseInt(lp[1],10)-1];
         }catch(e){}
       }
-      ldoStaleBadge = '<span title="LDO from previous verified record'+ldoEffStr+'" style="margin-left:6px;font-size:10px;'
-        +'background:rgba(180,120,40,0.15);color:#b87828;border-radius:3px;padding:1px 5px;vertical-align:middle">stale'+ldoEffStr+'</span>';
+      staleBadge = '<span class="stale-badge" title="'+item.name+' from previous verified record'+effStr+'" style="margin-left:6px;font-size:10px;'
+        +'background:rgba(180,120,40,0.15);color:#b87828;border-radius:3px;padding:1px 5px;vertical-align:middle">stale'+effStr+'</span>';
     }
     if(item.isLpg) {
       // LPG rendered separately via fetchLpgLive() — placeholder here
       html+='<div class="row" id="lpg-live-row"><div class="row-label">🟠 LPG</div>'
         +'<div><span class="row-val" id="lpg-live-val">'+fmt(price,2)+'</span>'
-        +'<span style="font-size:11px;font-weight:400;color:var(--muted)" id="lpg-live-unit"> (Rs./kg)</span></div></div>'
+        +'<span style="font-size:11px;font-weight:400;color:var(--muted)" id="lpg-live-unit"> (Rs./kg)</span><span id="lpg-stale-slot">'+staleBadge+'</span></div></div>'
         +'<div id="lpg-live-meta" style="font-size:10px;color:var(--muted);padding:2px 0 6px 0;display:none"></div>';
       return;
     }
     html+='<div class="row"><div class="row-label">'+item.icon+' '+item.name+'</div>'
-      +'<div><span class="row-val">'+fmt(price,2)+'</span><span style="font-size:11px;font-weight:400;color:var(--muted)"> ('+unit+')</span>'+ldoStaleBadge+'</div></div>';
+      +'<div><span class="row-val">'+fmt(price,2)+'</span><span style="font-size:11px;font-weight:400;color:var(--muted)"> ('+unit+')</span>'+staleBadge+'</div></div>';
   });
   // Date display — format YYYY-MM-DD to readable
   var dateStr = '—';
@@ -808,8 +810,9 @@ function renderFuel(d){
 // ── LPG Live Fetch ───────────────────────────────────────────────────
 // Fetches daily-updated LPG rate from Apps Script (fetched from pakpetrolprice + pakera)
 // Falls back to sheet data if unavailable
-var GAS_API = 'https://script.google.com/macros/s/AKfycbzHC_yLV0nAWrqd3RA7Sg71eMgkE7KA0_eiNAH6e_Xmvj7LNt_mKr7bRfTJeqIrGfQ/exec';
+var GAS_API = ''; // RETIRED 2026-12-09: the former deployment URL is dead (404). LPG now comes only from /api/fuel (OGRA producer price, with lpgStale/lpgEffective).
 function fetchLpgLive() {
+  if(!GAS_API) return; // no separate live overlay — /api/fuel is the single LPG source
   fetch(GAS_API + '?type=lpg')
     .then(function(r){ return r.json(); })
     .then(function(d){
@@ -819,6 +822,7 @@ function fetchLpgLive() {
       var metaEl = document.getElementById('lpg-live-meta');
       if(!valEl) return;
       valEl.textContent = l.ratePerKg.toFixed(2);
+      var slot = document.getElementById('lpg-stale-slot'); if(slot) slot.innerHTML = ''; // live value replaces stale carry-forward
       // Update ticker
       if(_tickerData.fuel) { _tickerData.fuel.lpg = l.ratePerKg; buildTicker(); }
       if(metaEl) {
@@ -881,7 +885,7 @@ var FUEL_HISTORY = [
     .catch(function(){ /* network error — hardcoded fallback already rendered */ });
 })();
 function chgBadge(cur, prv){
-  if(prv == null) return '';
+  if(prv == null || cur == null) return '';
   var diff = cur - prv;
   if(Math.abs(diff) < 0.005) return '<span style="font-size:9px;color:var(--muted)">—</span>';
   var clr = diff > 0 ? '#f87171' : '#4ade80';
@@ -924,7 +928,7 @@ function renderFuelHistory(){
       var isCurrent = (i===0);
       var pb = chgBadge(row.petrol,  older?older.petrol:null);
       var db = chgBadge(row.diesel,  older?older.diesel:null);
-      var kb = chgBadge(row.kerosene,older?older.kerosene:null);
+      var kb = row.kerosene ? chgBadge(row.kerosene,older?older.kerosene:null) : '';
       var lb = row.lpg ? chgBadge(row.lpg, older&&older.lpg?older.lpg:null) : '';
       var ldob = row.ldo ? chgBadge(row.ldo, older&&older.ldo?older.ldo:null) : '';
       html += '<div style="display:grid;grid-template-columns:'+COLS+';padding:6px 0;border-bottom:1px solid rgba(30,53,35,.4);align-items:start'+(isCurrent?';background:rgba(74,222,128,.05);border-radius:4px':'')+'">'
@@ -934,7 +938,7 @@ function renderFuelHistory(){
             + cellVal(row.petrol.toFixed(0), pb)
             + cellVal(row.diesel.toFixed(0), db)
             + cellSmall(row.ldo ? row.ldo.toFixed(0) : '—', ldob)
-            + cellSmall(row.kerosene.toFixed(0), kb)
+            + cellSmall(row.kerosene ? row.kerosene.toFixed(0) : '—', kb)
             + cellSmall(row.lpg ? row.lpg.toFixed(0) : '—', lb)
             + '</div>';
     }

@@ -604,6 +604,7 @@ function loadFuel() {
         petrol:   live.petrol.toFixed(2),
         diesel:   live.diesel  ? live.diesel.toFixed(2)   : cached.diesel,
         kerosene: live.kerosene? live.kerosene.toFixed(2) : cached.kerosene,
+        keroseneStale: !!live.keroseneStale, keroseneEffective: live.keroseneEffective || null,
         effective: live.effective || todayPK(),
         source:   live.source || 'dailyfuels.com',
         ts: Date.now()
@@ -614,7 +615,7 @@ function loadFuel() {
       document.getElementById('fp-diesel').value   = d.diesel;
       document.getElementById('fp-kerosene').value = d.kerosene;
       document.getElementById('fuel-updated').textContent =
-        '✅ Live OGRA price — effective: ' + d.effective + ' · Source: ' + d.source;
+        (d.keroseneStale ? '⚠️ Kerosene carried forward from ' + (d.keroseneEffective || 'previous record') + ' · ' : '✅ ') + 'Live OGRA price — effective: ' + d.effective + ' · Source: ' + d.source;
       // refresh market tab if loaded
       renderMktFuel();
     })

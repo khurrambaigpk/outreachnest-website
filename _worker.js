@@ -2467,7 +2467,7 @@ export default {
                 fuelResult = {
                   petrol, diesel,
                   kerosene: kerosene || null,
-                  lpg: lpg || null,          // unit: PKR/kg per OGRA notification
+                  lpg: null,                 // OGRA-only LPG design: not taken from aggregators
                   lpgUnit: 'PKR/kg',         // Gap 7: explicit unit in every record
                   ldo: null,                 // LDO not in OGRA notifications — fetched separately from PSO
                   effective,
@@ -2637,23 +2637,29 @@ export default {
           });
         }
 
-        // ── Stale LDO: if live scraper returned petrol/diesel but missed LDO,
-        //    recover last known LDO from KV and flag it as stale.
-        //    Never invent a price or date — only carry forward a previously validated value.
-        if (!fuelResult.ldo) {
-          try {
+        // ── Stale secondary prices (LDO / kerosene / LPG): if the chosen record lacks one
+        //    (e.g. PSO unavailable on a new date, Sheet cell intentionally blank), carry forward
+        //    the last verified KV value, flagged `<field>Stale=true` with its ORIGINAL effective
+        //    date in `<field>Effective`. Never invent a price or date.
+        try {
+          const need = ['ldo', 'kerosene', 'lpg'].filter(f => !(fuelResult[f] > 0));
+          if (need.length) {
             const kvRaw = await env.LICENSE_KV.get('fuel_rates');
             if (kvRaw) {
               const kv = JSON.parse(kvRaw);
-              const kvLdo = kv.ldo ? parseFloat(kv.ldo) : null;
-              if (kvLdo && kvLdo > 150 && kvLdo < 400) {
-                fuelResult.ldo = kvLdo;
-                fuelResult.ldoStale = true;      // tells frontend this LDO is from a previous record
-                fuelResult.ldoEffective = kv.effective || null; // when that LDO was last set
+              const range = { ldo: [150, 400], kerosene: [100, 600], lpg: [100, 1500] };
+              for (const f of need) {
+                const v = kv[f] ? parseFloat(kv[f]) : null;
+                if (v && v > range[f][0] && v < range[f][1]) {
+                  fuelResult[f] = v;
+                  fuelResult[f + 'Stale'] = true;
+                  fuelResult[f + 'Effective'] = kv[f + 'Effective'] || kv.effective || null;
+                  if (f === 'ldo' && !fuelResult.ldoPricingBasis && kv.ldoPricingBasis) fuelResult.ldoPricingBasis = kv.ldoPricingBasis;
+                }
               }
             }
-          } catch(e5) {}
-        }
+          }
+        } catch(e5) {}
 
         // Gap 7: ensure lpgUnit is present in every API response
         if (!fuelResult.lpgUnit) fuelResult.lpgUnit = 'PKR/kg';
@@ -3348,11 +3354,11 @@ async function fetchAndSaveFuelRates(env) {
   // PSO HTML: product name and price are in adjacent <td> cells — match the </td><td> boundary.
   // [^<]* stays within one cell; \s*<td[^>]*> bridges to the price cell without crossing other rows.
   function parsePsoHtml(html) {
-    const petrolM  = html.match(/PREMIER[^<]*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
-    const dieselM  = html.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
-    const keroM    = html.match(/<td[^>]*>\s*SKO\s*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+    const petrolM  = html.match(/PREMIER[^<]*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
+    const dieselM  = html.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
+    const keroM    = html.match(/<td[^>]*>\s*SKO\s*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
     // LDO: PSO supply-point price (exclusive of freight) — not equivalent to OGRA consumer retail
-    const ldoM     = html.match(/<td[^>]*>\s*LDO\s*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+    const ldoM     = html.match(/<td[^>]*>\s*LDO\s*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
     // Date: "Effective From: December 05, 2026" or "Last Updated on: 5 December 2026"
     const dateM    = html.match(/Effective\s+From\s*:?\s*([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i)
                   || html.match(/Last\s+Updated\s+on\s*:\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i);
@@ -3362,6 +3368,10 @@ async function fetchAndSaveFuelRates(env) {
     // LDO range 150–400; null if absent or out of range — never hardcode a fallback
     const ldo      = ldoM && parseFloat(ldoM[1]) > 150 && parseFloat(ldoM[1]) < 400
                      ? parseFloat(ldoM[1]) : null;
+    // LPG range 100–600; null if absent or out of range
+    // DESIGN (OGRA-only LPG): PSO's retail Rs./kg is a different basis from the OGRA producer price
+    // stored in the LPG column, so it is parsed for reference but NEVER returned as `lpg`.
+    const lpgPso   = null;
     let effective  = null; // never fabricate today's date
     if (dateM) {
       const raw = dateM[1].trim();
@@ -3385,7 +3395,7 @@ async function fetchAndSaveFuelRates(env) {
       }
     }
     if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200 && effective) {
-      return { petrol, diesel, ldo, kerosene, effective, source: 'psopk.com' };
+      return { petrol, diesel, ldo, kerosene, lpg: lpgPso, effective, source: 'psopk.com' };
     }
     return null;
   }
@@ -3405,7 +3415,17 @@ async function fetchAndSaveFuelRates(env) {
   // NEVER publishes to KV if Sheets write or verify fails.
   // cronSync=true (cron-initiated): written fields are REQUIRED — missing any → verification failure.
   // cronSync=false (admin/manual): lenient — accept ok:true without written fields (backward compat).
-  async function sheetsWriteAndVerify(result, env, { cronSync = false } = {}) {
+  async function sheetsWriteAndVerify(result, env, { cronSync = false, sheetValues = null } = {}) {
+    // sv = what the SHEET receives/expects. Policy: the Sheet only ever gets values that were
+    // freshly fetched this run. Last-known (stale) values carried forward for KV are NOT written
+    // to a new date's row, so an old price is never presented as newly fetched. For an existing
+    // date, Apps Script itself keeps the Sheet's valid values when we send none (see `preserved`).
+    const nzv = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? v : null;
+    const sv = sheetValues
+      ? { ldo: nzv(sheetValues.ldo), kerosene: nzv(sheetValues.kerosene), lpg: nzv(sheetValues.lpg),
+          ldoPricingBasis: sheetValues.ldoPricingBasis || '', ldoStale: sheetValues.ldoStale === true }
+      : { ldo: nzv(result.ldo), kerosene: nzv(result.kerosene), lpg: nzv(result.lpg),
+          ldoPricingBasis: result.ldoPricingBasis || '', ldoStale: result.ldoStale === true };
     const appsScriptUrl = env.APPS_SCRIPT_URL;
     const fuelSecret    = env.FUEL_API_SECRET;
     if (!appsScriptUrl || !fuelSecret) {
@@ -3423,8 +3443,8 @@ async function fetchAndSaveFuelRates(env) {
     // ldoStale: boolean on Worker side; Sheet stores as the string 'true'/'false'/''.
     const metaSource          = String(result.source || '').trim();
     const metaLpgUnit         = 'PKR/kg';  // Gap 7: always fixed for cron writes
-    const metaLdoPricingBasis = String(result.ldoPricingBasis || '').trim();
-    const metaLdoStale        = result.ldoStale === true;  // normalize to boolean
+    const metaLdoPricingBasis = String(sv.ldoPricingBasis || '').trim();
+    const metaLdoStale        = sv.ldoStale === true;  // normalize to boolean
 
     let writeResp;
     try {
@@ -3436,9 +3456,9 @@ async function fetchAndSaveFuelRates(env) {
           date:         humanDate,
           petrol:       result.petrol,
           diesel:       result.diesel,
-          ldo:          result.ldo || null,
-          kerosene:     result.kerosene || null,
-          lpg:          result.lpg || null,
+          ldo:          sv.ldo,
+          kerosene:     sv.kerosene,
+          lpg:          sv.lpg,
           lpgUnit:          metaLpgUnit,
           source:           metaSource,
           ldoPricingBasis:  metaLdoPricingBasis,
@@ -3547,18 +3567,36 @@ async function fetchAndSaveFuelRates(env) {
     err = verifyNum('petrol',   result.petrol,          written.petrol);   if (err) return { ok: false, error: err };
     err = verifyNum('diesel',   result.diesel,          written.diesel);   if (err) return { ok: false, error: err };
 
+    // ── Sheet-side preservation (Apps Script defence-in-depth) ───────────────────
+    // If we sent NO value for a secondary fuel on an existing date, Apps Script keeps the
+    // Sheet's existing valid value instead of blanking it and lists the field in
+    // writeResp.preserved. Accept that only for fields we really sent as missing, and only
+    // when the Sheet still holds a strictly positive number. Everything else is verified
+    // exactly as before.
+    const preservedFields = (Array.isArray(writeResp.preserved) ? writeResp.preserved : [])
+      .filter(f => (f === 'ldo' || f === 'kerosene' || f === 'lpg') &&
+                   sv[f] === null);
+    const isPres = (f) => preservedFields.includes(f);
+    const verifyPreserved = (field, w) => {
+      const n = strictParseNum(w);
+      return (!isNaN(n) && n > 0) ? null
+        : `Sheet verify mismatch: ${field} reported preserved but Sheet has "${w}"`;
+    };
+
     // ── Verify optional numeric fields (null-safe) ───────────────────────────────
-    err = verifyNum('kerosene', result.kerosene ?? null, written.kerosene); if (err) return { ok: false, error: err };
-    err = verifyNum('lpg',      result.lpg      ?? null, written.lpg);      if (err) return { ok: false, error: err };
-    err = verifyNum('ldo',      result.ldo      ?? null, written.ldo);      if (err) return { ok: false, error: err };
+    err = isPres('kerosene') ? verifyPreserved('kerosene', written.kerosene) : verifyNum('kerosene', sv.kerosene, written.kerosene); if (err) return { ok: false, error: err };
+    err = isPres('lpg')      ? verifyPreserved('lpg',      written.lpg)      : verifyNum('lpg',      sv.lpg,      written.lpg);      if (err) return { ok: false, error: err };
+    err = isPres('ldo')      ? verifyPreserved('ldo',      written.ldo)      : verifyNum('ldo',      sv.ldo,      written.ldo);      if (err) return { ok: false, error: err };
 
     // ── Verify metadata fields ────────────────────────────────────────────────────
     // source: exact string match.
     err = verifyStr('source', metaSource, written.source);           if (err) return { ok: false, error: err };
-    // lpgUnit: exact string match — always 'PKR/kg' for cron writes.
-    err = verifyStr('lpgUnit', metaLpgUnit, written.lpgUnit);        if (err) return { ok: false, error: err };
+    // lpgUnit: exact string match — always 'PKR/kg' for cron writes (skipped only when the
+    // Sheet preserved an existing LPG value together with its own unit).
+    if (!isPres('lpg')) { err = verifyStr('lpgUnit', metaLpgUnit, written.lpgUnit); if (err) return { ok: false, error: err }; }
     // ldoPricingBasis: exact string match — describes LDO origin only; '' valid when LDO absent.
-    err = verifyStr('ldoPricingBasis', metaLdoPricingBasis, written.ldoPricingBasis); if (err) return { ok: false, error: err };
+    // Skipped when the Sheet preserved the existing LDO (basis travels with that LDO value).
+    if (!isPres('ldo')) { err = verifyStr('ldoPricingBasis', metaLdoPricingBasis, written.ldoPricingBasis); if (err) return { ok: false, error: err }; }
     // fetchedAt: Apps Script generates this via new Date().toISOString() at write time.
     //   We cannot predict the exact value, but we CAN verify it is a valid ISO 8601 timestamp.
     //   Policy: reject empty, reject non-ISO garbage ("hello", "unknown"), reject impossible
@@ -3592,11 +3630,16 @@ async function fetchAndSaveFuelRates(env) {
     const sheetLdoStaleStr    = String(written.ldoStale ?? '').trim();
     // Allow '' on Sheet to equal 'false' (older rows before this field was added)
     const sheetLdoStaleBool   = sheetLdoStaleStr === 'true';
-    if (sheetLdoStaleBool !== metaLdoStale) {
+    if (!isPres('ldo') && sheetLdoStaleBool !== metaLdoStale) {
       return { ok: false, error: `Sheet verify mismatch: ldoStale expected "${expectedLdoStaleStr}" but Sheet has "${sheetLdoStaleStr}"` };
     }
 
-    return { ok: true, action: writeResp.action, sheetRow: writeResp.sheetRow };
+    // Report what the Sheet preserved so the caller can publish the SAME values to KV
+    // (never null) and flag them stale.
+    const preserved = {};
+    for (const f of preservedFields) preserved[f] = strictParseNum(written[f]);
+    const preservedMeta = isPres('ldo') ? { ldoPricingBasis: String(written.ldoPricingBasis ?? '').trim() } : {};
+    return { ok: true, action: writeResp.action, sheetRow: writeResp.sheetRow, preserved, preservedMeta };
   }
 
   // ── Retry pending syncs (Gap 4 — retry queue) ────────────────────────────────
@@ -3611,7 +3654,7 @@ async function fetchAndSaveFuelRates(env) {
 
       const stillPending = [];
       for (const item of pending) {
-        const r = await sheetsWriteAndVerify(item, env, { cronSync: true });
+        const r = await sheetsWriteAndVerify(item, env, { cronSync: true, sheetValues: item.sheetValues || null });
         if (r.ok) {
           // Sheet write succeeded — now safe to publish to KV
           await publishToKv(item, env);
@@ -3647,13 +3690,24 @@ async function fetchAndSaveFuelRates(env) {
         }
         // Gap 5 — same-date correction logic:
         if (ex.effective && result.effective && ex.effective === result.effective) {
-          // Determine if prices actually changed
+          // Determine if prices actually changed.
+          // IMPORTANT: use explicit null checks — do NOT use `|| 0` coercion.
+          // `null || 0` and `0 || 0` both equal 0, so a null incoming value would
+          // appear "unchanged" vs a valid existing value (e.g. kerosene 257.67 ≥ 0.01)
+          // causing the guard to skip and null would overwrite the valid value.
+          // A null incoming value is NEVER "unchanged" vs a valid existing value.
+          function numEq(a, b) {
+            if (a === null || a === undefined || b === null || b === undefined) {
+              return a === b; // both null/undefined → equal; one null, one value → NOT equal
+            }
+            return Math.abs(a - b) < 0.01;
+          }
           const unchanged = (
-            Math.abs((ex.petrol  || 0) - (result.petrol  || 0)) < 0.01 &&
-            Math.abs((ex.diesel  || 0) - (result.diesel  || 0)) < 0.01 &&
-            Math.abs((ex.kerosene|| 0) - (result.kerosene|| 0)) < 0.01 &&
-            Math.abs((ex.lpg     || 0) - (result.lpg     || 0)) < 0.01 &&
-            Math.abs((ex.ldo     || 0) - (result.ldo     || 0)) < 0.01
+            numEq(ex.petrol,   result.petrol)   &&
+            numEq(ex.diesel,   result.diesel)   &&
+            numEq(ex.kerosene, result.kerosene) &&
+            numEq(ex.lpg,      result.lpg)      &&
+            numEq(ex.ldo,      result.ldo)
           );
           if (unchanged) return { skipped: 'sameDateUnchanged', effective: result.effective };
           // Prices differ — this is a correction; replace (fall through to save below)
@@ -3721,7 +3775,7 @@ async function fetchAndSaveFuelRates(env) {
         result = {
           petrol, diesel,
           kerosene: kerosene || null,
-          lpg: lpg || null,
+          lpg: null,          // OGRA-only LPG design: aggregator LPG is not the authoritative producer price
           lpgUnit: 'PKR/kg',
           ldo: null,          // fetched separately from PSO below
           effective,
@@ -3757,7 +3811,14 @@ async function fetchAndSaveFuelRates(env) {
           const psoData = parsePsoHtml(html);
           if (psoData) {
             if (result) {
-              // oilprices.pk succeeded — merge only LDO from PSO
+              // autoones.com succeeded — merge kerosene, LPG and LDO from PSO
+              // autoones.com only provides petrol + diesel; all secondary products come from PSO.
+              // Store product-specific effective dates: PSO prices may differ in date from autoones.
+              if (psoData.kerosene) {
+                result.kerosene = psoData.kerosene;
+                result.keroseneEffective = psoData.effective;
+                result.keroseneSource = 'psopk.com';
+              }
               if (psoData.ldo) {
                 result.ldo = psoData.ldo;
                 result.ldoSource = 'psopk.com';
@@ -3765,7 +3826,7 @@ async function fetchAndSaveFuelRates(env) {
                 result.ldoEffective = psoData.effective;
               }
             } else {
-              // oilprices.pk failed — use full PSO result with lpgUnit.
+              // autoones.com failed — use full PSO result with lpgUnit.
               // If PSO returned LDO, its pricing basis is always supply-point regardless
               // of whether PSO is the primary or fallback source.
               result = {
@@ -3785,10 +3846,53 @@ async function fetchAndSaveFuelRates(env) {
   // ── Both sources failed — keep existing KV record intact ─────────────────────
   if (!result) return;
 
+  // Snapshot of what was FRESHLY fetched this run. This (not the stale-carried values below) is
+  // what the Sheet receives: unavailable secondary prices stay blank on a new date.
+  const sheetValues = {
+    ldo: result.ldo || null, kerosene: result.kerosene || null, lpg: result.lpg || null,
+    ldoPricingBasis: result.ldoPricingBasis || '', ldoStale: result.ldoStale === true,
+  };
+
+  // ── Missing-price stale preservation (KV / API only — never written to a new Sheet row) ──
+  // If AutoOnes succeeded but PSO was unavailable, result may have null kerosene/lpg/ldo.
+  // Never overwrite a valid existing KV value with null — preserve it, flagged as stale.
+  // Product-specific effective dates are preserved from the original record.
+  try {
+    const existingRaw = await env.LICENSE_KV.get('fuel_rates');
+    if (existingRaw) {
+      const ex = JSON.parse(existingRaw);
+      const secondaryFields = ['kerosene', 'lpg', 'ldo'];
+      for (const field of secondaryFields) {
+        const incomingVal = result[field];
+        const existingVal = ex[field];
+        // If incoming is null/undefined/0 but existing has a valid non-zero value, preserve it
+        const incomingMissing = (incomingVal === null || incomingVal === undefined || incomingVal === 0);
+        const existingValid = (existingVal !== null && existingVal !== undefined && existingVal > 0);
+        if (incomingMissing && existingValid) {
+          result[field] = existingVal;
+          result[`${field}Stale`] = true;
+          // Preserve the original product-specific effective date, falling back to record-level date
+          const existingEffective = ex[`${field}Effective`] || ex.effective;
+          result[`${field}Effective`] = existingEffective;
+          // Preserve source annotation if present
+          if (ex[`${field}Source`]) result[`${field}Source`] = ex[`${field}Source`];
+          // LDO-specific metadata travels with the LDO price: the pricing-basis note describes
+          // where THIS preserved LDO value came from, so it must not be blanked.
+          if (field === 'ldo' && ex.ldoPricingBasis && !result.ldoPricingBasis) {
+            result.ldoPricingBasis = ex.ldoPricingBasis;
+          }
+        }
+      }
+    }
+  } catch(e) {
+    // KV read failure — log but do not block the write; fresh data takes priority
+    console.error('[fuel] stale-preservation KV read failed:', e && e.message);
+  }
+
   // ── Gap 4: Sheets-first publishing ───────────────────────────────────────────
   // Write to Sheets → verify → only then publish to KV.
   // If Sheets fails: queue for retry, preserve existing KV (do NOT publish).
-  const sheetResult = await sheetsWriteAndVerify(result, env, { cronSync: true });
+  const sheetResult = await sheetsWriteAndVerify(result, env, { cronSync: true, sheetValues });
   if (!sheetResult.ok) {
     // Sheets write or verify failed — queue for retry on next cron run
     try {
@@ -3796,11 +3900,28 @@ async function fetchAndSaveFuelRates(env) {
       const pending = pendingRaw ? JSON.parse(pendingRaw) : [];
       // Idempotent: replace any existing pending entry for the same effective date
       const filtered = pending.filter(p => p.effective !== result.effective || p.source !== result.source);
-      filtered.unshift({ ...result, pendingSince: Date.now(), sheetError: sheetResult.error });
+      filtered.unshift({ ...result, sheetValues, pendingSince: Date.now(), sheetError: sheetResult.error });
       await env.LICENSE_KV.put('fuel_sync_pending', JSON.stringify(filtered.slice(0, 10)), { expirationTtl: 86400 * 7 });
     } catch(e) {}
     // Do NOT publish to KV — existing record preserved
     return;
+  }
+
+  // Sheets write verified. If Apps Script preserved existing Sheet values for fields we had
+  // no value for, adopt those exact values (flagged stale) so KV can never receive null.
+  if (sheetResult.preserved) {
+    for (const [f, v] of Object.entries(sheetResult.preserved)) {
+      // Prefer the KV-preserved value (it carries its original effective date); only fall back
+      // to the Sheet's value when KV had nothing for this field.
+      const have = (typeof result[f] === 'number' && result[f] > 0);
+      if (!have && typeof v === 'number' && v > 0) {
+        result[f] = v;
+        result[`${f}Stale`] = true;
+      }
+    }
+    if (sheetResult.preservedMeta && sheetResult.preservedMeta.ldoPricingBasis && !result.ldoPricingBasis) {
+      result.ldoPricingBasis = sheetResult.preservedMeta.ldoPricingBasis;
+    }
   }
 
   // Sheets write verified — now safe to publish to KV

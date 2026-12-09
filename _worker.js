@@ -2614,11 +2614,11 @@ export default {
             const pHtml = await pResp.text();
             // PSO puts product name and price in adjacent <td> cells: <td>PRODUCT</td><td>Rs.NNN/Ltr</td>
             // [^<]* stays in one cell; </td>\s*<td[^>]*> bridges to the price cell without crossing rows.
-            const petrolM  = pHtml.match(/PREMIER[^<]*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
-            const dieselM  = pHtml.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
-            const keroM    = pHtml.match(/<td[^>]*>\s*SKO\s*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
+            const petrolM  = pHtml.match(/PREMIER[^<]*<\/td>\s*<td[^>]*>\s*Rs\.?\s*([\d,]+(?:\.\d+)?)\s*(?:\/\s*(?:Ltr|Litre|L))?\s*<\/td>/i);
+            const dieselM  = pHtml.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]*<\/td>\s*<td[^>]*>\s*Rs\.?\s*([\d,]+(?:\.\d+)?)\s*(?:\/\s*(?:Ltr|Litre|L))?\s*<\/td>/i);
+            const keroM    = pHtml.match(/<td[^>]*>\s*SKO\s*<\/td>\s*<td[^>]*>\s*Rs\.?\s*([\d,]+(?:\.\d+)?)\s*(?:\/\s*(?:Ltr|Litre|L))?\s*<\/td>/i);
             // LDO: PSO supply-point (exclusive of freight); not equivalent to OGRA consumer retail
-            const ldoM     = pHtml.match(/<td[^>]*>\s*LDO\s*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
+            const ldoM     = pHtml.match(/<td[^>]*>\s*LDO\s*<\/td>\s*<td[^>]*>\s*Rs\.?\s*([\d,]+(?:\.\d+)?)\s*(?:\/\s*(?:Ltr|Litre|L))?\s*<\/td>/i);
             // Date formats: "Effective From: December 05, 2026" / "Effective From:2022-08-16"
             const dateM    = pHtml.match(/Effective\s+From\s*:?\s*([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i)
                           || pHtml.match(/Effective\s+From\s*:?\s*(\d{4}-\d{2}-\d{2})/i)
@@ -3509,11 +3509,11 @@ async function fetchAndSaveFuelRates(env) {
   // PSO HTML: product name and price are in adjacent <td> cells — match the </td><td> boundary.
   // [^<]* stays within one cell; \s*<td[^>]*> bridges to the price cell without crossing other rows.
   function parsePsoHtml(html) {
-    const petrolM  = html.match(/PREMIER[^<]*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
-    const dieselM  = html.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
-    const keroM    = html.match(/<td[^>]*>\s*SKO\s*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
+    const petrolM  = html.match(/PREMIER[^<]*<\/td>\s*<td[^>]*>\s*Rs\.?\s*([\d,]+(?:\.\d+)?)\s*(?:\/\s*(?:Ltr|Litre|L))?\s*<\/td>/i);
+    const dieselM  = html.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]*<\/td>\s*<td[^>]*>\s*Rs\.?\s*([\d,]+(?:\.\d+)?)\s*(?:\/\s*(?:Ltr|Litre|L))?\s*<\/td>/i);
+    const keroM    = html.match(/<td[^>]*>\s*SKO\s*<\/td>\s*<td[^>]*>\s*Rs\.?\s*([\d,]+(?:\.\d+)?)\s*(?:\/\s*(?:Ltr|Litre|L))?\s*<\/td>/i);
     // LDO: PSO supply-point price (exclusive of freight) — not equivalent to OGRA consumer retail
-    const ldoM     = html.match(/<td[^>]*>\s*LDO\s*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
+    const ldoM     = html.match(/<td[^>]*>\s*LDO\s*<\/td>\s*<td[^>]*>\s*Rs\.?\s*([\d,]+(?:\.\d+)?)\s*(?:\/\s*(?:Ltr|Litre|L))?\s*<\/td>/i);
     // Date: "Effective From: December 05, 2026" or "Last Updated on: 5 December 2026"
     const dateM    = html.match(/Effective\s+From\s*:?\s*([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i)
                   || html.match(/Last\s+Updated\s+on\s*:\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i);
@@ -3551,6 +3551,11 @@ async function fetchAndSaveFuelRates(env) {
     }
     if (petrol && petrol > 200 && petrol < 500 && diesel && diesel > 200 && effective) {
       return { petrol, diesel, ldo, kerosene, lpg: lpgPso, effective, source: 'psopk.com' };
+    }
+    // Partial result: LDO/kerosene are independent of petrol/diesel. If the page has a dated LDO or SKO
+    // row, return it flagged `partial` (merge-only; never used as a standalone fallback record).
+    if (effective && (ldo || (kerosene && kerosene > 100 && kerosene < 600))) {
+      return { petrol: null, diesel: null, ldo, kerosene, lpg: null, effective, source: 'psopk.com', partial: true };
     }
     return null;
   }
@@ -3982,6 +3987,15 @@ async function fetchAndSaveFuelRates(env) {
       });
       if (pResp.ok) {
         const html = await pResp.text();
+        try {
+          const li = html.search(/>\s*LDO\s*</i);
+          await env.LICENSE_KV.put('fuel_pso_diag', JSON.stringify({
+            at: new Date().toISOString(), status: pResp.status, bytes: html.length,
+            hasLdoCell: li >= 0, hasEffective: /Effective\s+From/i.test(html),
+            ldoSnippet: li >= 0 ? html.slice(Math.max(0, li - 20), li + 70).replace(/\s+/g, ' ') : null,
+            head: li < 0 ? html.slice(0, 200).replace(/\s+/g, ' ') : null
+          }), { expirationTtl: 86400 * 7 });
+        } catch(_) {}
         if (html.length <= 1000) {
           console.warn('[fuel] PSO page too short (' + html.length + ' bytes) — likely blocked or error page');
         } else {
@@ -4003,6 +4017,9 @@ async function fetchAndSaveFuelRates(env) {
                 result.ldoPricingBasis = 'supply-point (excl. freight)';
                 result.ldoEffective = psoData.effective;
               }
+            } else if (psoData.partial) {
+              console.warn('[fuel] PSO partial (LDO/SKO only) and no primary source — not usable as a standalone record');
+              continue;
             } else {
               // autoones.com failed — use full PSO result with lpgUnit.
               // If PSO returned LDO, its pricing basis is always supply-point regardless
@@ -4019,8 +4036,10 @@ async function fetchAndSaveFuelRates(env) {
         }
       } else {
         console.warn('[fuel] PSO HTTP ' + pResp.status);
+        try { await env.LICENSE_KV.put('fuel_pso_diag', JSON.stringify({ at: new Date().toISOString(), status: pResp.status, bytes: 0, note: 'non-2xx from Worker egress' }), { expirationTtl: 86400 * 7 }); } catch(_) {}
       }
-    } catch(e) { console.error('[fuel] PSO fetch failed:', e && e.message); }
+    } catch(e) { console.error('[fuel] PSO fetch failed:', e && e.message);
+      try { await env.LICENSE_KV.put('fuel_pso_diag', JSON.stringify({ at: new Date().toISOString(), error: String(e && e.message).slice(0, 200) }), { expirationTtl: 86400 * 7 }); } catch(_) {} }
   }
   if (result && result.source === 'autoones.com' && !result.ldo) {
     console.warn('[fuel] LDO unavailable this run (PSO not parsed) — LDO/kerosene will be carried forward as stale if a last-known value exists');

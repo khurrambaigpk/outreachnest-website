@@ -1466,6 +1466,38 @@ function attachMatchingKvMeta(target, kv) {
   }
 }
 
+// v36: per-fuel provenance helpers (module level; shared by cron, admin and API paths).
+function buildSheetMeta(result, sv) {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const pick = (src, eff) => ({ source: src ? String(src).slice(0, 60) : '', effective: iso.test(eff || '') ? eff : '' });
+  const m = {
+    petrol: pick(result.petrolSource || result.source, result.petrolEffective || result.effective),
+    diesel: pick(result.dieselSource || result.source, result.dieselEffective || result.effective),
+  };
+  if (sv && sv.ldo) m.ldo = pick(result.ldoSource, result.ldoEffective);                    // PSO only; unknown stays blank
+  if (sv && sv.kerosene) m.kerosene = pick(result.keroseneSource || result.source, result.keroseneEffective || result.effective);
+  return m;
+}
+// Public per-fuel provenance object for API consumers. Each fuel carries ONLY its own source/date; a fuel
+// whose provenance was never recorded reports nulls (never another fuel's source, never "OGRA" by association).
+function finalizeFuelMeta(t) {
+  const sm = t._sheetMeta || {};
+  delete t._sheetMeta;
+  const meta = {};
+  for (const f of ['petrol', 'diesel', 'ldo', 'kerosene', 'lpg']) {
+    if (!(t[f] > 0)) continue;
+    const rm = sm[f] || {};
+    meta[f] = {
+      source: f === 'lpg' ? FUEL_OGRA_LPG_SOURCE : (rm.source || t[f + 'Source'] || null),
+      effective: (f === 'lpg' ? (t.lpgEffective || rm.effective) : (rm.effective || t[f + 'Effective'])) || null,
+      fetchedAt: rm.fetchedAt || null,
+      stale: t[f + 'Stale'] === true,
+      ...(f === 'lpg' ? { reference: rm.reference || t.lpgRef || null } : {}),
+    };
+  }
+  t.meta = meta;
+  return t;
+}
 // Stale carry-forward shared by the cron, the retry queue and the admin publish path.
 async function carryForwardStale(result, env) {
   try {
@@ -2256,7 +2288,10 @@ export default {
               kerosene,
               lpg,
               lpgSource: lpg ? FUEL_OGRA_LPG_SOURCE : '',
-              ...(lpg ? { lpgEffective, lpgRef } : {})
+              ...(lpg ? { lpgEffective, lpgRef } : {}),
+              meta: { petrol: { source: 'manual-admin', effective }, diesel: { source: 'manual-admin', effective },
+                      ...(ldo ? { ldo: { source: 'manual-admin', effective } } : {}),
+                      ...(kerosene ? { kerosene: { source: 'manual-admin', effective } } : {}) }
             }),
             signal: AbortSignal.timeout(FUEL_APPS_SCRIPT_TIMEOUT_MS)   // v35: 30s (measured doPost ~6s after v35; was 15s vs 10-24s before)
           });
@@ -2419,6 +2454,7 @@ export default {
               const row = { date: r.date, effective, petrol: r.petrol, diesel: r.diesel,
                             ldo: r.ldo || null, kerosene: r.kerosene, lpg: r.lpg };
               applySheetStaleFlags(row, r);   // same flag semantics as /api/fuel
+              if (r.meta) row._sheetMeta = r.meta;
               return row;
             });
             // Latest row: same KV-matched Effective/FirstSeen metadata as /api/fuel (never invented)
@@ -2426,6 +2462,7 @@ export default {
               const kvH = await env.LICENSE_KV.get('fuel_rates');
               if (history.length) attachMatchingKvMeta(history[0], kvH ? JSON.parse(kvH) : null);
             } catch(eH) {}
+            history.forEach(finalizeFuelMeta);   // v36 per-fuel provenance (after KV-matched metadata is attached)
             // Refresh KV cache silently (best-effort — don't fail if this fails)
             env.LICENSE_KV.put('fuel_history', JSON.stringify(history.map(h => (h.lpg > 0 ? { ...h, lpgSource: FUEL_OGRA_LPG_SOURCE } : h))), { expirationTtl: 86400 * 365 })
               .catch(() => {});
@@ -2492,6 +2529,7 @@ export default {
                 // The Sheet's explicit stale flags (K/L/M) are authoritative: forward them even when the
                 // price cells are populated.
                 applySheetStaleFlags(fuelResult, latest);
+                if (latest.meta) fuelResult._sheetMeta = latest.meta;
                 // Sync KV with fresh Sheet data
                 try {
                   await env.LICENSE_KV.put('fuel_history', JSON.stringify(sheetData.history.map(h => (h.lpg > 0 ? { ...h, lpgSource: FUEL_OGRA_LPG_SOURCE } : h))), { expirationTtl: 86400 * 365 });
@@ -2818,6 +2856,7 @@ export default {
 
         // Gap 7: ensure lpgUnit is present in every API response
         if (!fuelResult.lpgUnit) fuelResult.lpgUnit = 'PKR/kg';
+        finalizeFuelMeta(fuelResult);   // v36: per-fuel source/effective/fetched/stale
 
         return new Response(JSON.stringify(fuelResult), {
           status: 200,
@@ -3629,6 +3668,7 @@ async function fetchAndSaveFuelRates(env) {
           ldoStale:         metaLdoStale,
           // fetchedAt: NOT sent — Apps Script generates this server-side at write time
           cronSync:     true,  // flag: written by automated cron, not admin
+          meta:         buildSheetMeta(result, sv),   // v36 per-fuel source + effective date
         }),
         signal: AbortSignal.timeout(FUEL_APPS_SCRIPT_TIMEOUT_MS)
       });
@@ -3636,11 +3676,13 @@ async function fetchAndSaveFuelRates(env) {
       try { writeResp = JSON.parse(txt); }
       catch { return { ok: false, error: 'Apps Script non-JSON: ' + txt.slice(0, 200) }; }
     } catch(e) {
-      return { ok: false, error: 'Apps Script fetch failed: ' + e.message };
+      // A timeout/abort is AMBIGUOUS (the write may still complete in Apps Script and holds its lock meanwhile):
+      // mark busy so the caller does not pile a second write on top of it in the same run.
+      return { ok: false, busy: /timeout|abort/i.test(String((e && e.name) || '') + ' ' + String((e && e.message) || '')), error: 'Apps Script fetch failed: ' + e.message };
     }
 
     if (!writeResp || writeResp.ok !== true) {
-      return { ok: false, error: 'Apps Script write rejected: ' + (writeResp?.error || 'unknown') };
+      return { ok: false, busy: /lock timeout|server busy/i.test(String(writeResp?.error || '')), error: 'Apps Script write rejected: ' + (writeResp?.error || 'unknown') };
     }
 
     // Step 2: Verify — read the row back from Sheets and confirm all written values match.
@@ -3818,15 +3860,26 @@ async function fetchAndSaveFuelRates(env) {
   // never filled from the record-level `effective` (that would present today's date as the date
   // the old price took effect). `<field>FirstSeen` (earliest date the value appears in history)
   // is carried unchanged when present and is informational only — not an official effective date.
+  // Bounded, idempotent retry queue.
+  //  - Every attempt is an upsert-by-date in Apps Script, so replays can never duplicate a row.
+  //  - If Apps Script is busy / timed out, stop immediately (no further writes this run) and keep the items.
+  //  - `attempts` is counted per item; after FUEL_RETRY_MAX_ATTEMPTS the item moves to `fuel_sync_failed`
+  //    (kept 30 days, never silently dropped) so the queue cannot retry endlessly.
+  //  - Returns { busy, cleared } so the caller can skip a redundant identical write in the same run.
+  const FUEL_RETRY_MAX_ATTEMPTS = 48;
   async function retryPendingSyncs(env) {
+    const out = { busy: false, cleared: [] };
     try {
       const pendingRaw = await env.LICENSE_KV.get('fuel_sync_pending');
-      if (!pendingRaw) return;
+      if (!pendingRaw) return out;
       const pending = JSON.parse(pendingRaw);
-      if (!Array.isArray(pending) || pending.length === 0) return;
+      if (!Array.isArray(pending) || pending.length === 0) return out;
 
       const stillPending = [];
-      for (const item of pending) {
+      const failed = [];
+      for (let i = 0; i < pending.length; i++) {
+        const item = pending[i];
+        if (out.busy) { stillPending.push(item); continue; }   // do not hammer a busy Apps Script
         const r = await sheetsWriteAndVerify(item, env, { cronSync: true, sheetValues: item.sheetValues || null });
         if (r.ok) {
           // Sheet write succeeded — now safe to publish to KV. Re-apply stale carry-forward first:
@@ -3834,8 +3887,13 @@ async function fetchAndSaveFuelRates(env) {
           // valid last-known values that have since been restored or are still current.
           await carryForwardStale(item, env);
           await publishToKv(item, env);
+          out.cleared.push(item);
         } else {
-          stillPending.push(item); // keep for next retry
+          if (r.busy) out.busy = true;
+          const attempts = (item.attempts || 0) + 1;
+          const next = { ...item, attempts, lastAttemptAt: Date.now(), sheetError: r.error || item.sheetError };
+          if (attempts >= FUEL_RETRY_MAX_ATTEMPTS) failed.push({ ...next, gaveUpAt: Date.now() });
+          else stillPending.push(next);   // keep for next retry
         }
       }
 
@@ -3844,7 +3902,15 @@ async function fetchAndSaveFuelRates(env) {
       } else {
         await env.LICENSE_KV.put('fuel_sync_pending', JSON.stringify(stillPending), { expirationTtl: 86400 * 7 });
       }
+      if (failed.length) {
+        try {
+          const fr = await env.LICENSE_KV.get('fuel_sync_failed');
+          const prev = fr ? JSON.parse(fr) : [];
+          await env.LICENSE_KV.put('fuel_sync_failed', JSON.stringify([...failed, ...prev].slice(0, 10)), { expirationTtl: 86400 * 30 });
+        } catch(_) {}
+      }
     } catch(e) {}
+    return out;
   }
 
   // ── KV publish (Gap 4 + Gap 5 — same-date correction) ───────────────────────
@@ -3951,7 +4017,7 @@ async function fetchAndSaveFuelRates(env) {
   }
 
   // ── Step 0: Retry any previously failed Sheets syncs ─────────────────────────
-  await retryPendingSyncs(env);
+  const retryOutcome = await retryPendingSyncs(env);
 
   let result = null;
 
@@ -4092,15 +4158,29 @@ async function fetchAndSaveFuelRates(env) {
   // ── Gap 4: Sheets-first publishing ───────────────────────────────────────────
   // Write to Sheets → verify → only then publish to KV.
   // If Sheets fails: queue for retry, preserve existing KV (do NOT publish).
-  const sheetResult = await sheetsWriteAndVerify(result, env, { cronSync: true, sheetValues });
+  const sameNum = (a, b) => (a == null && b == null) || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 0.005);
+  const dupOfCleared = (retryOutcome.cleared || []).some(c => c.effective === result.effective && c.source === result.source &&
+    sameNum(c.petrol, result.petrol) && sameNum(c.diesel, result.diesel) &&
+    sameNum(c.sheetValues && c.sheetValues.ldo, sheetValues.ldo) && sameNum(c.sheetValues && c.sheetValues.kerosene, sheetValues.kerosene));
+  if (dupOfCleared) {
+    // The retry just wrote this exact record: the Sheet already holds it — skip a redundant second write
+    // (it would only re-take the Apps Script lock) and let the retry's KV publish stand.
+    return;
+  }
+  const sheetResult = retryOutcome.busy
+    ? { ok: false, busy: true, error: 'deferred: Apps Script busy during retry this run' }
+    : await sheetsWriteAndVerify(result, env, { cronSync: true, sheetValues });
   if (!sheetResult.ok) {
     // Sheets write or verify failed — queue for retry on next cron run
     try {
       const pendingRaw = await env.LICENSE_KV.get('fuel_sync_pending');
       const pending = pendingRaw ? JSON.parse(pendingRaw) : [];
-      // Idempotent: replace any existing pending entry for the same effective date
+      // Idempotent: replace any existing pending entry for the same effective date, but keep its
+      // original pendingSince / attempt count so age and retry bounds are not reset by re-queueing.
+      const prior = pending.find(p => p.effective === result.effective && p.source === result.source);
       const filtered = pending.filter(p => p.effective !== result.effective || p.source !== result.source);
-      filtered.unshift({ ...result, sheetValues, pendingSince: Date.now(), sheetError: sheetResult.error });
+      filtered.unshift({ ...result, sheetValues, pendingSince: (prior && prior.pendingSince) || Date.now(),
+                         attempts: (prior && prior.attempts) || 0, sheetError: sheetResult.error });
       await env.LICENSE_KV.put('fuel_sync_pending', JSON.stringify(filtered.slice(0, 10)), { expirationTtl: 86400 * 7 });
     } catch(e) {}
     // Do NOT publish to KV — existing record preserved

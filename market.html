@@ -799,7 +799,9 @@ function renderFuel(d){
   var srcLabel = d.source === 'oilprices.pk'  ? '📡 <a href="https://oilprices.pk" target="_blank" rel="noopener" style="color:#4a7a6a">oilprices.pk</a> · OGRA-notified · <span style="font-size:10px;opacity:.7">CC BY 4.0</span>'
                : d.source === 'psopk.com'   ? '📡 Live: <a href="https://www.psopk.com/en/fuels/fuel-prices" target="_blank" rel="noopener" style="color:#4a7a6a">psopk.com</a> · PSO supply-point'
                : d.source === 'ogra.org.pk' ? '📡 Live: <a href="https://www.ogra.org.pk" target="_blank" rel="noopener" style="color:#4a7a6a">ogra.org.pk</a>'
-               : '📡 Source: <a href="https://www.ogra.org.pk" target="_blank" rel="noopener" style="color:#4a7a6a">OGRA official</a>';
+               : d.source === 'autoones.com' ? '📡 Petrol/Diesel: <a href="https://autoones.com" target="_blank" rel="noopener" style="color:#4a7a6a">autoones.com</a> (OGRA-notified) · other fuels: see per-fuel badges'
+               : d.source === 'manual'      ? '📡 Source: manual admin entry · other fuels: see per-fuel badges'
+               : '📡 Source: validated OutreachNest record (Google Sheet) · not every fuel is freshly OGRA-verified — see per-fuel badges';
   html+='<div style="font-size:11px;color:var(--muted);margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">'
       +'📅 Effective: <strong style="color:var(--dim)">'+dateStr+'</strong>'
       +' &nbsp;·&nbsp; '+srcLabel

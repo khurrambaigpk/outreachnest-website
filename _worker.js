@@ -3858,8 +3858,39 @@ async function fetchAndSaveFuelRates(env) {
       const existingRaw = await env.LICENSE_KV.get('fuel_rates');
       if (existingRaw) {
         const ex = JSON.parse(existingRaw);
-        // Guard 1: never overwrite a manual admin update
-        if (ex.manualUpdate) return { skipped: 'manualUpdate' };
+        // Guard 1: a manual admin update is never overwritten by a same-or-older cron record.
+        //   - cron record NEWER by effective date  -> proceeds (a verified newer record supersedes the manual one)
+        //   - same effective date                  -> petrol/diesel untouched; only LDO/kerosene that are
+        //                                             missing/stale in the manual record are filled from FRESH
+        //                                             cron values (repair), keeping manualUpdate
+        //   - older / undated                      -> skipped
+        if (ex.manualUpdate) {
+          const newer = !!(ex.effective && result.effective && result.effective > ex.effective);
+          if (!newer) {
+            if (ex.effective && result.effective && result.effective === ex.effective) {
+              let repaired = false;
+              const merged = { ...ex };
+              for (const f of ['ldo', 'kerosene']) {
+                const fresh = result[f] > 0 && !result[f + 'Stale'];
+                const exMissing = !(ex[f] > 0) || ex[f + 'Stale'] === true;
+                if (fresh && exMissing) {
+                  merged[f] = result[f];
+                  delete merged[f + 'Stale']; delete merged[f + 'FirstSeen'];
+                  for (const m of ['Effective', 'Source']) { if (result[f + m]) merged[f + m] = result[f + m]; else delete merged[f + m]; }
+                  if (f === 'ldo' && result.ldoPricingBasis) merged.ldoPricingBasis = result.ldoPricingBasis;
+                  repaired = true;
+                }
+              }
+              if (repaired) {
+                merged.repairedAt = Date.now();
+                try { await env.LICENSE_KV.put('fuel_rates', JSON.stringify(merged), { expirationTtl: 86400 * 15 }); }
+                catch(e) { return { error: 'KV put failed: ' + e.message }; }
+                return { merged: 'manualUpdate-repair' };
+              }
+            }
+            return { skipped: 'manualUpdate' };
+          }
+        }
         // Guard 2: never overwrite a newer effective date with an older one
         if (ex.effective && result.effective && result.effective < ex.effective) {
           return { skipped: 'olderDate', existing: ex.effective, incoming: result.effective };

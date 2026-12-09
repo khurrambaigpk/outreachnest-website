@@ -962,6 +962,21 @@ ${rateLimited ? '<div class="err">🔒 Too many failed attempts. Please wait 15 
 //   new commit → update ref) means it's all-or-nothing: either all four files
 //   update together or none do, so the site can never end up in a partial state
 //   where, say, posts.js is updated but posts-data.json is still stale.
+
+// ── Fuel admin gate: valid admin session cookie + same-origin (CSRF) — fail closed ──
+async function requireFuelAdmin(request, url) {
+  const json = (status, msg) => new Response(JSON.stringify({ ok:false, error:msg }),
+    { status, headers:{ 'Content-Type':'application/json', 'Cache-Control':'no-store' } });
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== url.origin) return json(403, 'forbidden');
+  const ref = request.headers.get('Referer') || '';
+  if (!ref.startsWith(url.origin + '/') && ref !== url.origin) return json(403, 'forbidden');
+  if (!SESSION_SECRET) return json(503, 'Admin session not configured.');
+  if (!await verifySessionToken(getCookie(request, COOKIE_NAME)))
+    return json(401, 'Admin login required — sign in at /admin first, then retry.');
+  return null;
+}
+
 async function handlePublish(request, env) {
   // 1) Session check — must be logged-in admin
   const sessionTok = getCookie(request, COOKIE_NAME);
@@ -1426,6 +1441,10 @@ async function handleActivate(request, env) {
 // LPG policy: only the OGRA producer price is ever stored/served. A record proves that with
 // lpgSource === 'ogra-producer'; any other LPG value (PSO retail, aggregator, legacy/unverified) is dropped.
 const FUEL_OGRA_LPG_SOURCE = 'ogra-producer';
+// Apps Script fuel write/verify can legitimately take several seconds; a 15s abort made successful writes look failed
+// and re-queued them forever. Workers have no wall-clock cap on awaiting a subrequest, so 30s is safe for both
+// the admin request and the scheduled handler.
+const FUEL_APPS_SCRIPT_TIMEOUT_MS = 30000;
 function kvLpgVerified(rec) { return !!rec && rec.lpgSource === FUEL_OGRA_LPG_SOURCE; }
 // Forward the Sheet's explicit stale flags (booleans) for prices that are actually present.
 function applySheetStaleFlags(target, row) {
@@ -2120,10 +2139,8 @@ export default {
     //       verify Sheet response → update KV cache → return result.
     // Google Sheets is the permanent record. KV is cache only.
     if (url.pathname === "/api/fuel-update" && request.method === "POST") {
-      const ref = request.headers.get('Referer') || '';
-      if (!ref.startsWith(url.origin)) {
-        return new Response('{"error":"forbidden"}', { status:403, headers:{'Content-Type':'application/json'} });
-      }
+      const _deny = await requireFuelAdmin(request, url);
+      if (_deny) return _deny;
       try {
         const body = await request.json();
 
@@ -2200,7 +2217,7 @@ export default {
               lpgSource: lpg ? FUEL_OGRA_LPG_SOURCE : '',
               ...(lpg ? { lpgEffective, lpgRef } : {})
             }),
-            signal: AbortSignal.timeout(15000)   // 15s timeout
+            signal: AbortSignal.timeout(FUEL_APPS_SCRIPT_TIMEOUT_MS)   // v35: 30s (measured doPost ~6s after v35; was 15s vs 10-24s before)
           });
           const sheetText = await sheetResp.text();
           try { sheetResult = JSON.parse(sheetText); }
@@ -2268,10 +2285,8 @@ export default {
 
     // ── /api/fuel-delete — Sheet-primary delete, then KV sync ───────────────
     if (url.pathname === "/api/fuel-delete" && request.method === "POST") {
-      const ref = request.headers.get('Referer') || '';
-      if (!ref.startsWith(url.origin)) {
-        return new Response('{"error":"forbidden"}', { status:403, headers:{'Content-Type':'application/json'} });
-      }
+      const _deny = await requireFuelAdmin(request, url);
+      if (_deny) return _deny;
       try {
         const body = await request.json();
         const date = (body.date || '').trim();
@@ -2293,7 +2308,7 @@ export default {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ secret: fuelSecret, action: 'delete', date }),
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(FUEL_APPS_SCRIPT_TIMEOUT_MS)
           });
           const sheetText = await sheetResp.text();
           try { sheetResult = JSON.parse(sheetText); }
@@ -3566,7 +3581,7 @@ async function fetchAndSaveFuelRates(env) {
           // fetchedAt: NOT sent — Apps Script generates this server-side at write time
           cronSync:     true,  // flag: written by automated cron, not admin
         }),
-        signal: AbortSignal.timeout(15000)
+        signal: AbortSignal.timeout(FUEL_APPS_SCRIPT_TIMEOUT_MS)
       });
       const txt = await r.text();
       try { writeResp = JSON.parse(txt); }

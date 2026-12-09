@@ -2498,11 +2498,11 @@ export default {
             const pHtml = await pResp.text();
             // PSO puts product name and price in adjacent <td> cells: <td>PRODUCT</td><td>Rs.NNN/Ltr</td>
             // [^<]* stays in one cell; </td>\s*<td[^>]*> bridges to the price cell without crossing rows.
-            const petrolM  = pHtml.match(/PREMIER[^<]*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
-            const dieselM  = pHtml.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
-            const keroM    = pHtml.match(/<td[^>]*>\s*SKO\s*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+            const petrolM  = pHtml.match(/PREMIER[^<]*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
+            const dieselM  = pHtml.match(/(?:HI-CETANE|HIGH.SPEED.DIESEL)[^<]*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
+            const keroM    = pHtml.match(/<td[^>]*>\s*SKO\s*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
             // LDO: PSO supply-point (exclusive of freight); not equivalent to OGRA consumer retail
-            const ldoM     = pHtml.match(/<td[^>]*>\s*LDO\s*<\/td>\s*<td[^>]*>Rs\.([\d.]+)\/Ltr/i);
+            const ldoM     = pHtml.match(/<td[^>]*>\s*LDO\s*<\/td>\s*<td[^>]*>\s*Rs\.([\d.]+)\/Ltr/i);
             // Date formats: "Effective From: December 05, 2026" / "Effective From:2022-08-16"
             const dateM    = pHtml.match(/Effective\s+From\s*:?\s*([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i)
                           || pHtml.match(/Effective\s+From\s*:?\s*(\d{4}-\d{2}-\d{2})/i)
@@ -2540,6 +2540,14 @@ export default {
                 fuelResult.ldoPricingBasis = 'supply-point (excl. freight)';
                 fuelResult.ldoEffectivePso = psoEffective;
               }
+              // Kerosene: if the primary live source had none, take PSO's SKO (same as the cron path)
+              // so a fresh PSO value is not shadowed by a stale KV carry-forward.
+              const keroseneFromPso = keroM ? parseFloat(keroM[1]) : null;
+              if (!(fuelResult.kerosene > 0) && keroseneFromPso && keroseneFromPso > 100 && keroseneFromPso < 600 && psoEffective) {
+                fuelResult.kerosene = keroseneFromPso;
+                fuelResult.keroseneSource = 'psopk.com';
+                fuelResult.keroseneEffective = psoEffective;
+              }
             } else {
               // oilprices.pk failed — try to build full result from PSO (all five products)
               const petrolPso  = petrolM ? parseFloat(petrolM[1]) : null;
@@ -2570,12 +2578,28 @@ export default {
           const k = parseFloat(r.kerosene), l = parseFloat(r.lpg);
           if (!(p > 100 && p < 1000)) return false;
           if (!(d > 100 && d < 1000)) return false;
-          if (!(k > 50  && k < 1000)) return false;
-          if (!(l > 50  && l < 1000)) return false;
+          // Kerosene and LPG are optional (LPG is OGRA-only and may legitimately be unavailable):
+          // absent/null is acceptable, but a PRESENT value must still be in range.
+          const present = (v) => v !== null && v !== undefined && v !== '';
+          if (present(r.kerosene) && !(k > 50 && k < 1000)) return false;
+          if (present(r.lpg)      && !(l > 50 && l < 1000)) return false;
           if (!r.effective || typeof r.effective !== 'string') return false;
           if (isNaN(new Date(r.effective).getTime())) return false;
           return true;
         }
+
+        // Null-safe numeric + stale metadata carried from a stored KV record (never invents dates).
+        const numOrNull = (v) => { const n = parseFloat(v); return (isFinite(n) && n > 0) ? n : null; };
+        const staleMeta = (r) => {
+          const o = {};
+          for (const f of ['ldo', 'kerosene', 'lpg']) {
+            if (r[f + 'Stale'] === true) o[f + 'Stale'] = true;
+            if (r[f + 'Effective']) o[f + 'Effective'] = r[f + 'Effective'];
+            if (r[f + 'FirstSeen']) o[f + 'FirstSeen'] = r[f + 'FirstSeen'];
+          }
+          if (r.ldoPricingBasis) o.ldoPricingBasis = r.ldoPricingBasis;
+          return o;
+        };
 
         // ── Fallback 1: fuel_rates KV (latest manually-saved rate via Admin Panel) ──
         if (!fuelResult) {
@@ -2586,12 +2610,13 @@ export default {
               if (isValidFuelRecord(kv)) {
                 fuelResult = {
                   petrol: parseFloat(kv.petrol), diesel: parseFloat(kv.diesel),
-                  ldo: kv.ldo ? parseFloat(kv.ldo) : null,
-                  kerosene: parseFloat(kv.kerosene), lpg: parseFloat(kv.lpg),
+                  ldo: numOrNull(kv.ldo),
+                  kerosene: numOrNull(kv.kerosene), lpg: numOrNull(kv.lpg),
                   lpgUnit: kv.lpgUnit || 'PKR/kg',  // Gap 7: preserve from KV or add default
                   effective: kv.effective,
                   savedAt: kv.savedAt || null,
-                  source: 'fuel_rates-kv'
+                  source: 'fuel_rates-kv',
+                  ...staleMeta(kv)
                 };
               }
             }
@@ -2613,12 +2638,13 @@ export default {
                   const h = valid[0];
                   fuelResult = {
                     petrol: parseFloat(h.petrol), diesel: parseFloat(h.diesel),
-                    ldo: h.ldo ? parseFloat(h.ldo) : null,
-                    kerosene: parseFloat(h.kerosene), lpg: parseFloat(h.lpg),
+                    ldo: numOrNull(h.ldo),
+                    kerosene: numOrNull(h.kerosene), lpg: numOrNull(h.lpg),
                     lpgUnit: h.lpgUnit || 'PKR/kg',  // Gap 7: preserve from KV or add default
                     effective: h.effective,
                     savedAt: h.savedAt || null,
-                    source: 'fuel_history-kv'
+                    source: 'fuel_history-kv',
+                    ...staleMeta(h)
                   };
                 }
               }
@@ -2653,7 +2679,10 @@ export default {
                 if (v && v > range[f][0] && v < range[f][1]) {
                   fuelResult[f] = v;
                   fuelResult[f + 'Stale'] = true;
-                  fuelResult[f + 'Effective'] = kv[f + 'Effective'] || kv.effective || null;
+                  // Never substitute the record-level date: if the stored value has no real effective
+                  // date, report null (and FirstSeen, if known) instead of implying one.
+                  fuelResult[f + 'Effective'] = kv[f + 'Effective'] || null;
+                  if (kv[f + 'FirstSeen']) fuelResult[f + 'FirstSeen'] = kv[f + 'FirstSeen'];
                   if (f === 'ldo' && !fuelResult.ldoPricingBasis && kv.ldoPricingBasis) fuelResult.ldoPricingBasis = kv.ldoPricingBasis;
                 }
               }
@@ -3645,6 +3674,41 @@ async function fetchAndSaveFuelRates(env) {
   // ── Retry pending syncs (Gap 4 — retry queue) ────────────────────────────────
   // On each cron run, attempt to re-sync any records that failed in a previous run.
   // Idempotent: same effective date + source → Apps Script upserts (no duplicate rows).
+  // ── Stale carry-forward (KV / API only) ─────────────────────────────────────────
+  // If a secondary price (kerosene / lpg / ldo) is missing from `result`, keep the last valid value
+  // from the current fuel_rates record, flagged `<field>Stale=true`. Used by the main cron path AND
+  // by the pending-queue retry, so a replayed older record with null secondaries can never
+  // overwrite valid stale values.
+  // Date policy: `<field>Effective` is copied ONLY when the stored record really has one. It is
+  // never filled from the record-level `effective` (that would present today's date as the date
+  // the old price took effect). `<field>FirstSeen` (earliest date the value appears in history)
+  // is carried unchanged when present and is informational only — not an official effective date.
+  async function carryForwardStale(result, env) {
+    try {
+      const existingRaw = await env.LICENSE_KV.get('fuel_rates');
+      if (!existingRaw) return;
+      const ex = JSON.parse(existingRaw);
+      for (const field of ['kerosene', 'lpg', 'ldo']) {
+        const incomingVal = result[field];
+        const existingVal = ex[field];
+        const incomingMissing = (incomingVal === null || incomingVal === undefined || incomingVal === 0);
+        const existingValid = (existingVal !== null && existingVal !== undefined && existingVal > 0);
+        if (incomingMissing && existingValid) {
+          result[field] = existingVal;
+          result[`${field}Stale`] = true;
+          result[`${field}Effective`] = ex[`${field}Effective`] || null;
+          if (ex[`${field}FirstSeen`]) result[`${field}FirstSeen`] = ex[`${field}FirstSeen`];
+          if (ex[`${field}Source`]) result[`${field}Source`] = ex[`${field}Source`];
+          if (field === 'ldo' && ex.ldoPricingBasis && !result.ldoPricingBasis) {
+            result.ldoPricingBasis = ex.ldoPricingBasis;
+          }
+        }
+      }
+    } catch(e) {
+      console.error('[fuel] stale-preservation KV read failed:', e && e.message);
+    }
+  }
+
   async function retryPendingSyncs(env) {
     try {
       const pendingRaw = await env.LICENSE_KV.get('fuel_sync_pending');
@@ -3656,7 +3720,10 @@ async function fetchAndSaveFuelRates(env) {
       for (const item of pending) {
         const r = await sheetsWriteAndVerify(item, env, { cronSync: true, sheetValues: item.sheetValues || null });
         if (r.ok) {
-          // Sheet write succeeded — now safe to publish to KV
+          // Sheet write succeeded — now safe to publish to KV. Re-apply stale carry-forward first:
+          // the queued record was captured when secondaries were unavailable and must not wipe
+          // valid last-known values that have since been restored or are still current.
+          await carryForwardStale(item, env);
           await publishToKv(item, env);
         } else {
           stillPending.push(item); // keep for next retry
@@ -3782,9 +3849,13 @@ async function fetchAndSaveFuelRates(env) {
           fetchedAt: Date.now(),
           source: 'autoones.com',
         };
+      } else {
+        console.warn('[fuel] autoones.com data rejected: petrol/diesel missing or out of range');
       }
+    } else {
+      console.warn('[fuel] autoones.com HTTP ' + aResp.status);
     }
-  } catch(e) {}
+  } catch(e) { console.error('[fuel] autoones.com failed:', e && e.message); }
 
   // ── Cron source B: psopk.com — PSO supply-point prices (all products including LDO)
   //    If autoones.com succeeded, only extract LDO from PSO.
@@ -3807,8 +3878,11 @@ async function fetchAndSaveFuelRates(env) {
       });
       if (pResp.ok) {
         const html = await pResp.text();
-        if (html.length > 1000) {
+        if (html.length <= 1000) {
+          console.warn('[fuel] PSO page too short (' + html.length + ' bytes) — likely blocked or error page');
+        } else {
           const psoData = parsePsoHtml(html);
+          if (!psoData) console.warn('[fuel] PSO page fetched (' + html.length + ' bytes) but parsePsoHtml returned null (layout change or missing PREMIER/HI-CETANE/Effective date)');
           if (psoData) {
             if (result) {
               // autoones.com succeeded — merge kerosene, LPG and LDO from PSO
@@ -3839,8 +3913,13 @@ async function fetchAndSaveFuelRates(env) {
             break; // PSO succeeded — no need to retry with another agent
           }
         }
+      } else {
+        console.warn('[fuel] PSO HTTP ' + pResp.status);
       }
-    } catch(e) {}
+    } catch(e) { console.error('[fuel] PSO fetch failed:', e && e.message); }
+  }
+  if (result && result.source === 'autoones.com' && !result.ldo) {
+    console.warn('[fuel] LDO unavailable this run (PSO not parsed) — LDO/kerosene will be carried forward as stale if a last-known value exists');
   }
 
   // ── Both sources failed — keep existing KV record intact ─────────────────────
@@ -3854,40 +3933,7 @@ async function fetchAndSaveFuelRates(env) {
   };
 
   // ── Missing-price stale preservation (KV / API only — never written to a new Sheet row) ──
-  // If AutoOnes succeeded but PSO was unavailable, result may have null kerosene/lpg/ldo.
-  // Never overwrite a valid existing KV value with null — preserve it, flagged as stale.
-  // Product-specific effective dates are preserved from the original record.
-  try {
-    const existingRaw = await env.LICENSE_KV.get('fuel_rates');
-    if (existingRaw) {
-      const ex = JSON.parse(existingRaw);
-      const secondaryFields = ['kerosene', 'lpg', 'ldo'];
-      for (const field of secondaryFields) {
-        const incomingVal = result[field];
-        const existingVal = ex[field];
-        // If incoming is null/undefined/0 but existing has a valid non-zero value, preserve it
-        const incomingMissing = (incomingVal === null || incomingVal === undefined || incomingVal === 0);
-        const existingValid = (existingVal !== null && existingVal !== undefined && existingVal > 0);
-        if (incomingMissing && existingValid) {
-          result[field] = existingVal;
-          result[`${field}Stale`] = true;
-          // Preserve the original product-specific effective date, falling back to record-level date
-          const existingEffective = ex[`${field}Effective`] || ex.effective;
-          result[`${field}Effective`] = existingEffective;
-          // Preserve source annotation if present
-          if (ex[`${field}Source`]) result[`${field}Source`] = ex[`${field}Source`];
-          // LDO-specific metadata travels with the LDO price: the pricing-basis note describes
-          // where THIS preserved LDO value came from, so it must not be blanked.
-          if (field === 'ldo' && ex.ldoPricingBasis && !result.ldoPricingBasis) {
-            result.ldoPricingBasis = ex.ldoPricingBasis;
-          }
-        }
-      }
-    }
-  } catch(e) {
-    // KV read failure — log but do not block the write; fresh data takes priority
-    console.error('[fuel] stale-preservation KV read failed:', e && e.message);
-  }
+  await carryForwardStale(result, env);
 
   // ── Gap 4: Sheets-first publishing ───────────────────────────────────────────
   // Write to Sheets → verify → only then publish to KV.

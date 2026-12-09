@@ -1422,6 +1422,31 @@ async function handleActivate(request, env) {
   return jsonResponse({ success: true, key: activationKey, plan: "trial7", days });
 }
 
+// ── Fuel stale-metadata + LPG-provenance helpers (shared by /api/fuel, /api/fuel-history, cron) ──
+// LPG policy: only the OGRA producer price is ever stored/served. A record proves that with
+// lpgSource === 'ogra-producer'; any other LPG value (PSO retail, aggregator, legacy/unverified) is dropped.
+const FUEL_OGRA_LPG_SOURCE = 'ogra-producer';
+function kvLpgVerified(rec) { return !!rec && rec.lpgSource === FUEL_OGRA_LPG_SOURCE; }
+// Forward the Sheet's explicit stale flags (booleans) for prices that are actually present.
+function applySheetStaleFlags(target, row) {
+  for (const f of ['ldo', 'kerosene', 'lpg']) {
+    if (row && typeof row[f + 'Stale'] === 'boolean' && target[f] > 0) target[f + 'Stale'] = row[f + 'Stale'];
+  }
+  // V33: documented OGRA provenance recorded in the Sheet travels with the LPG value.
+  if (row && target.lpg > 0 && row.lpgEffective) target.lpgEffective = row.lpgEffective;
+  if (row && target.lpg > 0 && row.lpgRef) target.lpgRef = row.lpgRef;
+}
+// Attach <field>Effective / <field>FirstSeen to Sheet-flagged stale values ONLY when the KV record holds the
+// very same value (LPG additionally needs OGRA provenance). Otherwise Effective is null; dates are never invented.
+function attachMatchingKvMeta(target, kv) {
+  for (const f of ['ldo', 'kerosene', 'lpg']) {
+    if (target[f + 'Stale'] !== true || target[f + 'Effective'] !== undefined) continue;
+    const match = !!(kv && kv[f] > 0 && Math.abs(parseFloat(kv[f]) - target[f]) < 0.005 && (f !== 'lpg' || kvLpgVerified(kv)));
+    target[f + 'Effective'] = match ? (kv[f + 'Effective'] || null) : null;
+    if (match && kv[f + 'FirstSeen']) target[f + 'FirstSeen'] = kv[f + 'FirstSeen'];
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     // ── Load secrets from Cloudflare Secrets bindings ──────────────────────
@@ -2118,7 +2143,25 @@ export default {
         const diesel   = strictFloat(body.diesel,   'diesel');
         const ldo      = body.ldo      ? parseFloat(body.ldo)      : null;
         const kerosene = body.kerosene ? parseFloat(body.kerosene) : null;
-        const lpg      = body.lpg      ? parseFloat(body.lpg)      : null;
+        // LPG policy: accepted only when explicitly declared the OGRA producer price; otherwise dropped.
+        const lpgDeclaredOgra = body.lpgSource === FUEL_OGRA_LPG_SOURCE;
+        if (body.lpg && !lpgDeclaredOgra) {
+          return new Response(JSON.stringify({ ok:false, error:'LPG rejected: only the OGRA producer price is accepted (lpgSource must be "ogra-producer")' }),
+            { status:400, headers:{'Content-Type':'application/json'} });
+        }
+        const lpg      = body.lpg ? strictFloat(body.lpg, 'lpg') : null;
+        const lpgIgnored = false;
+        // OGRA LPG must be documented: notification date (YYYY-MM-DD) and/or reference.
+        const lpgEffective = String(body.lpgEffective || '').trim();
+        const lpgRef = String(body.lpgRef || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 100);
+        if (lpg) {
+          if (lpgEffective && !/^\d{4}-\d{2}-\d{2}$/.test(lpgEffective)) {
+            return new Response(JSON.stringify({ ok:false, error:'LPG rejected: lpgEffective must be YYYY-MM-DD' }), { status:400, headers:{'Content-Type':'application/json'} });
+          }
+          if (!lpgEffective && !lpgRef) {
+            return new Response(JSON.stringify({ ok:false, error:'LPG rejected: an OGRA notification date (lpgEffective) or reference (lpgRef) is required' }), { status:400, headers:{'Content-Type':'application/json'} });
+          }
+        }
 
         // Build human date "D Mon YYYY" for Sheet and history display
         const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2153,7 +2196,9 @@ export default {
               diesel,
               ldo,
               kerosene,
-              lpg
+              lpg,
+              lpgSource: lpg ? FUEL_OGRA_LPG_SOURCE : '',
+              ...(lpg ? { lpgEffective, lpgRef } : {})
             }),
             signal: AbortSignal.timeout(15000)   // 15s timeout
           });
@@ -2180,6 +2225,7 @@ export default {
 
         // ── Step 2: Sheet verified — now update KV cache ─────────────────
         const kvData = { petrol, diesel, ldo, kerosene, lpg, effective, source,
+                         ...(lpg ? { lpgSource: FUEL_OGRA_LPG_SOURCE, ...(lpgEffective ? { lpgEffective } : {}), ...(lpgRef ? { lpgRef } : {}) } : {}),
                          savedAt: Date.now(), manualUpdate: true };
         await env.LICENSE_KV.put('fuel_rates', JSON.stringify(kvData), { expirationTtl: 86400 * 15 });
 
@@ -2205,6 +2251,7 @@ export default {
         return new Response(JSON.stringify({
           ok:          true,
           petrol, diesel, kerosene, lpg, effective, humanDate,
+          ...(lpgIgnored ? { lpgIgnored: true, lpgNote: 'LPG ignored: only the OGRA producer price (lpgSource "ogra-producer") is accepted' } : {}),
           sheetAction: sheetResult.action,       // "inserted" | "updated"
           sheetRow:    sheetResult.sheetRow,
           sheetWritten: sheetResult.written,     // values as confirmed by Apps Script read-back
@@ -2310,11 +2357,18 @@ export default {
                   effective = parts[2] + '-' + String(mon+1).padStart(2,'0') + '-' + String(parts[0]).padStart(2,'0');
                 }
               }
-              return { date: r.date, effective, petrol: r.petrol, diesel: r.diesel,
-                       ldo: r.ldo || null, kerosene: r.kerosene, lpg: r.lpg };
+              const row = { date: r.date, effective, petrol: r.petrol, diesel: r.diesel,
+                            ldo: r.ldo || null, kerosene: r.kerosene, lpg: r.lpg };
+              applySheetStaleFlags(row, r);   // same flag semantics as /api/fuel
+              return row;
             });
+            // Latest row: same KV-matched Effective/FirstSeen metadata as /api/fuel (never invented)
+            try {
+              const kvH = await env.LICENSE_KV.get('fuel_rates');
+              if (history.length) attachMatchingKvMeta(history[0], kvH ? JSON.parse(kvH) : null);
+            } catch(eH) {}
             // Refresh KV cache silently (best-effort — don't fail if this fails)
-            env.LICENSE_KV.put('fuel_history', JSON.stringify(history), { expirationTtl: 86400 * 365 })
+            env.LICENSE_KV.put('fuel_history', JSON.stringify(history.map(h => (h.lpg > 0 ? { ...h, lpgSource: FUEL_OGRA_LPG_SOURCE } : h))), { expirationTtl: 86400 * 365 })
               .catch(() => {});
             return new Response(JSON.stringify({
               ok: true, source: 'sheet', count: history.length, history
@@ -2376,9 +2430,12 @@ export default {
                   kerosene: latest.kerosene, lpg: latest.lpg,
                   effective: eff, source: 'sheet', manualUpdate: true, savedAt: Date.now()
                 };
+                // The Sheet's explicit stale flags (K/L/M) are authoritative: forward them even when the
+                // price cells are populated.
+                applySheetStaleFlags(fuelResult, latest);
                 // Sync KV with fresh Sheet data
                 try {
-                  await env.LICENSE_KV.put('fuel_history', JSON.stringify(sheetData.history), { expirationTtl: 86400 * 365 });
+                  await env.LICENSE_KV.put('fuel_history', JSON.stringify(sheetData.history.map(h => (h.lpg > 0 ? { ...h, lpgSource: FUEL_OGRA_LPG_SOURCE } : h))), { expirationTtl: 86400 * 365 });
                 } catch(kvSyncErr) {}
               }
             }
@@ -2397,7 +2454,7 @@ export default {
                   fuelResult = {
                     petrol: latest.petrol, diesel: latest.diesel,
                     ldo: latest.ldo || null,
-                    kerosene: latest.kerosene, lpg: latest.lpg,
+                    kerosene: latest.kerosene, lpg: kvLpgVerified(latest) ? latest.lpg : null,
                     effective: latest.effective || '', source: 'kv-cache',
                     manualUpdate: true, savedAt: Date.now()
                   };
@@ -2598,6 +2655,7 @@ export default {
             if (r[f + 'FirstSeen']) o[f + 'FirstSeen'] = r[f + 'FirstSeen'];
           }
           if (r.ldoPricingBasis) o.ldoPricingBasis = r.ldoPricingBasis;
+          if (!kvLpgVerified(r)) { delete o.lpgStale; delete o.lpgEffective; delete o.lpgFirstSeen; }
           return o;
         };
 
@@ -2611,7 +2669,7 @@ export default {
                 fuelResult = {
                   petrol: parseFloat(kv.petrol), diesel: parseFloat(kv.diesel),
                   ldo: numOrNull(kv.ldo),
-                  kerosene: numOrNull(kv.kerosene), lpg: numOrNull(kv.lpg),
+                  kerosene: numOrNull(kv.kerosene), lpg: kvLpgVerified(kv) ? numOrNull(kv.lpg) : null,
                   lpgUnit: kv.lpgUnit || 'PKR/kg',  // Gap 7: preserve from KV or add default
                   effective: kv.effective,
                   savedAt: kv.savedAt || null,
@@ -2639,7 +2697,7 @@ export default {
                   fuelResult = {
                     petrol: parseFloat(h.petrol), diesel: parseFloat(h.diesel),
                     ldo: numOrNull(h.ldo),
-                    kerosene: numOrNull(h.kerosene), lpg: numOrNull(h.lpg),
+                    kerosene: numOrNull(h.kerosene), lpg: kvLpgVerified(h) ? numOrNull(h.lpg) : null,
                     lpgUnit: h.lpgUnit || 'PKR/kg',  // Gap 7: preserve from KV or add default
                     effective: h.effective,
                     savedAt: h.savedAt || null,
@@ -2675,6 +2733,7 @@ export default {
               const kv = JSON.parse(kvRaw);
               const range = { ldo: [150, 400], kerosene: [100, 600], lpg: [100, 1500] };
               for (const f of need) {
+                if (f === 'lpg' && !kvLpgVerified(kv)) continue;   // never resurrect unverified LPG
                 const v = kv[f] ? parseFloat(kv[f]) : null;
                 if (v && v > range[f][0] && v < range[f][1]) {
                   fuelResult[f] = v;
@@ -2689,6 +2748,14 @@ export default {
             }
           }
         } catch(e5) {}
+
+        // Metadata for Sheet-flagged stale values: Effective/FirstSeen only from a MATCHING KV value, else null.
+        try {
+          if (['ldo', 'kerosene', 'lpg'].some(f => fuelResult[f + 'Stale'] === true && fuelResult[f + 'Effective'] === undefined)) {
+            const kvRawM = await env.LICENSE_KV.get('fuel_rates');
+            attachMatchingKvMeta(fuelResult, kvRawM ? JSON.parse(kvRawM) : null);
+          }
+        } catch(e6) {}
 
         // Gap 7: ensure lpgUnit is present in every API response
         if (!fuelResult.lpgUnit) fuelResult.lpgUnit = 'PKR/kg';
@@ -3450,10 +3517,12 @@ async function fetchAndSaveFuelRates(env) {
     // to a new date's row, so an old price is never presented as newly fetched. For an existing
     // date, Apps Script itself keeps the Sheet's valid values when we send none (see `preserved`).
     const nzv = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? v : null;
+    // LPG policy: send LPG to the Sheet ONLY if this record is explicitly the OGRA producer price.
+    const lpgOk = (v) => (result && result.lpgSource === FUEL_OGRA_LPG_SOURCE && (result.lpgEffective || result.lpgRef)) ? nzv(v) : null; // OGRA + documented only
     const sv = sheetValues
-      ? { ldo: nzv(sheetValues.ldo), kerosene: nzv(sheetValues.kerosene), lpg: nzv(sheetValues.lpg),
+      ? { ldo: nzv(sheetValues.ldo), kerosene: nzv(sheetValues.kerosene), lpg: lpgOk(sheetValues.lpg),
           ldoPricingBasis: sheetValues.ldoPricingBasis || '', ldoStale: sheetValues.ldoStale === true }
-      : { ldo: nzv(result.ldo), kerosene: nzv(result.kerosene), lpg: nzv(result.lpg),
+      : { ldo: nzv(result.ldo), kerosene: nzv(result.kerosene), lpg: lpgOk(result.lpg),
           ldoPricingBasis: result.ldoPricingBasis || '', ldoStale: result.ldoStale === true };
     const appsScriptUrl = env.APPS_SCRIPT_URL;
     const fuelSecret    = env.FUEL_API_SECRET;
@@ -3488,6 +3557,8 @@ async function fetchAndSaveFuelRates(env) {
           ldo:          sv.ldo,
           kerosene:     sv.kerosene,
           lpg:          sv.lpg,
+          lpgSource:    sv.lpg ? FUEL_OGRA_LPG_SOURCE : '',   // Apps Script V33 accepts LPG only with this + a date/reference
+          ...(sv.lpg ? { lpgEffective: result.lpgEffective || '', lpgRef: result.lpgRef || '' } : {}),
           lpgUnit:          metaLpgUnit,
           source:           metaSource,
           ldoPricingBasis:  metaLdoPricingBasis,
@@ -3689,6 +3760,7 @@ async function fetchAndSaveFuelRates(env) {
       if (!existingRaw) return;
       const ex = JSON.parse(existingRaw);
       for (const field of ['kerosene', 'lpg', 'ldo']) {
+        if (field === 'lpg' && !kvLpgVerified(ex)) continue;   // unverified LPG is never carried forward
         const incomingVal = result[field];
         const existingVal = ex[field];
         const incomingMissing = (incomingVal === null || incomingVal === undefined || incomingVal === 0);
@@ -3699,6 +3771,7 @@ async function fetchAndSaveFuelRates(env) {
           result[`${field}Effective`] = ex[`${field}Effective`] || null;
           if (ex[`${field}FirstSeen`]) result[`${field}FirstSeen`] = ex[`${field}FirstSeen`];
           if (ex[`${field}Source`]) result[`${field}Source`] = ex[`${field}Source`];
+          if (field === 'lpg') result.lpgSource = ex.lpgSource;
           if (field === 'ldo' && ex.ldoPricingBasis && !result.ldoPricingBasis) {
             result.ldoPricingBasis = ex.ldoPricingBasis;
           }
